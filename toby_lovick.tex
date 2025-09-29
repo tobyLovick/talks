@@ -107,7 +107,14 @@
         \end{itemize}
         \column{0.48\textwidth}
         \vspace{-10pt}
-        \includegraphics[width=\textwidth]{himmelblau_ns}
+        \includegraphics<1>[width=\textwidth,page=1]{himmelblau_ns}%
+        \includegraphics<2>[width=\textwidth,page=2]{himmelblau_ns}%
+        \includegraphics<3>[width=\textwidth,page=3]{himmelblau_ns}%
+        \includegraphics<4>[width=\textwidth,page=4]{himmelblau_ns}%
+        \includegraphics<5>[width=\textwidth,page=5]{himmelblau_ns}%
+        \includegraphics<6>[width=\textwidth,page=6]{himmelblau_ns}%
+        \includegraphics<7>[width=\textwidth,page=7]{himmelblau_ns}%
+        \includegraphics<8>[width=\textwidth,page=8]{himmelblau_ns}%
     \end{columns}
 \end{frame}
 
@@ -157,6 +164,40 @@
     \end{columns}
 \end{frame}
 
+\begin{frame}
+
+\begin{table}[ht]
+\setlength{\tabcolsep}{4pt}
+\caption{The evidence and computation times for the models and samplers considered, where ``wall-clock" times and ``GPU-hours" are quoted as the time to run \textit{both} cosmologies, and are given by their scale (days, hours, minutes) for interpretability. (I) denotes the interpolated likelihoods, and (*) denotes the times reported by \cite{Piras_2024}. The (*) models were both run on a \texttt{jax\textunderscore cosmo} implementation of the ``full" shear likelihood, where the \texttt{polychord} likelihood differs by a normalisation factor, as well as using \texttt{CAMB} instead of emulation for calculating the matter power spectrum. In this table, the GPU-hours and $\log B_{01}$ columns provide the clearest comparison between the NUTS+\texttt{harmonic} and GPU-NS methods.}
+\label{tab:results} 
+\vskip 0.15in
+\begin{center}
+\begin{small}
+
+\begin{tabular}{llcccccc}
+\toprule
+Model  & Method & $\log \mathcal{Z}_{\Lambda\text{CDM}}$ & $\log \mathcal{Z}_{w_0w_a}$ & $\bm{\log B_{01}}$ & Wall Clock & Hardware & \textbf{GPU-Hours}  \\ 
+\midrule
+CMB  &  \texttt{polychord} & 87573.4$\pm$ 0.3& - &-&  1 hour  & 1 CPU & - \\
+  &  GPU-NS & 87573.6$\pm$ 0.3& - & -& 12 seconds  & 1 L4 GPU & 0.003 \\
+ &  NUTS + \texttt{harmonic} & 87572.3$\pm$ 0.007&- & -&  2 minutes  & 1 L4 GPU  & 0.03\\
+\midrule
+Shear &   GPU-NS &  $40958.09 \pm 0.31$ & $40955.49 \pm 0.33$ &$ 2.60 \pm 0.47$& 2 Days  & 1 A100 GPU & 48 \\
+ &  NUTS + \texttt{harmonic} & $40956.58\pm  0.14$ &  $40954.38 \pm 0.31 $& $2.20 \pm 0.34 $ & 10 Hours & 1 A100 GPU & 10  \\
+\midrule
+Shear (I)  & GPU-NS &  $40959.03 \pm 0.31$ & $40956.28 \pm 0.32$ & $2.74 \pm 0.44$ & 11 hours  & 1 A100 GPU & 11 \\
+ &  NUTS + \texttt{harmonic} & $40956.67\pm  0.38$ &  $40954.05 \pm 0.39 $& $2.62 \pm 0.55 $ & 6 Hours & 1 A100 GPU & 6  \\ \midrule
+Shear (*)   &  \texttt{polychord} + \texttt{CAMB} & $-107.03\pm 0.27$& $-107.81 \pm 0.74$& $0.78 \pm 0.79$& 8 Months  & 48 CPUs & - \\
+   &  NUTS + \texttt{harmonic} & $40956.55 \pm 0.06$& $40955.03 \pm 0.04$ & $1.53 \pm 0.07$ & 2 Days &12 A100 GPUs & 576\\ 
+
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\end{frame}
 \begin{frame}{Cosmic Shear Results: Model Comparison}
     \begin{columns}
         \column{0.48\textwidth}
@@ -320,6 +361,18 @@
     \vfill
     
     \textbf{Collaborators:} David Yallup, Will Handley, Davide Piras, Alessio Spurio Mancini
+    
+    \vspace{0.5cm}
+    
+    % Add collaborator photos
+    \begin{center}
+    \includegraphics[height=0.8cm]{people/david_yallup.jpg}
+    \includegraphics[height=0.8cm]{people/will_handley.jpg}
+    \includegraphics[height=0.8cm]{people/toby_lovick.jpg}
+    \includegraphics[height=0.8cm]{people/metha_prathaban.jpg}
+    \includegraphics[height=0.8cm]{people/adam_ormondroyd.jpg}
+    \includegraphics[height=0.8cm]{people/sam_leeney.jpg}
+    \end{center}
     
     \vspace*{\fill}
 \end{frame}
