@@ -10,6 +10,9 @@
 \usepackage{booktabs}
 \usepackage{subcaption}
 
+\title{GPU-Accelerated Nested Sampling and Hierarchical Bayesian Models in Cosmology}
+\date{September 29, 2025}
+
 \begin{document}
 
 % Title slide
@@ -22,17 +25,285 @@
     \tableofcontents
 \end{frame}
 
-% Template sections - replace with your content
-\section{<+Section 1+>}
+\section{Introduction \& Motivation}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+\begin{frame}{Modern Cosmology: High-Dimensional Inference Challenges}
+    \begin{columns}[T]
+        \column{0.49\textwidth}
+        \begin{block}{Computational Challenges}
+            \begin{itemize}
+                \item High-dimensional parameter spaces (20-100+ parameters)
+                \item Complex, multimodal posteriors
+                \item Expensive likelihood evaluations
+                \item Months of computation time
+                \item Model comparison bottlenecks
+            \end{itemize}
+        \end{block}
+        \column{0.49\textwidth}
+        \begin{block}{Upcoming Surveys}
+            \begin{itemize}
+                \item \textbf{Euclid}: Weak lensing + BAO
+                \item \textbf{Rubin Observatory}: Deep time-domain surveys
+                \item \textbf{Roman Space Telescope}: High-precision photometry
+                \item Need for robust model comparison
+                \item Bayesian evidence calculation essential
+            \end{itemize}
+        \end{block}
+    \end{columns}
+    \vspace{10pt}
+    \begin{center}
+        \Large
+        \bluetext{\textbf{These challenges demand new computational approaches}}
+    \end{center}
 \end{frame}
 
-\section{<+Section 2+>}
+\section{Technical Implementation: GPU-Accelerated Nested Sampling}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+\begin{frame}{GPU Computing Beyond Machine Learning}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{GPU vs CPU Architecture}
+            \begin{itemize}
+                \item \textbf{CPU}: Few powerful cores, complex control
+                \item \textbf{GPU}: Many simple cores (1000s), simple control
+                \item \textbf{Memory bandwidth}: GPU ~10× faster
+                \item \textbf{Perfect for}: Independent parallel tasks
+                \item \textbf{Scientific algorithms}: MCMC chains, likelihood evaluations
+            \end{itemize}
+        \end{block}
+        \column{0.48\textwidth}
+        \begin{block}{Key Insight}
+            \begin{center}
+                \redtext{\textbf{GPU $\neq$ Machine Learning}}\\
+                GPUs accelerate any parallel algorithm
+            \end{center}
+        \end{block}
+        \begin{block}{Two Independent Capabilities}
+            \begin{itemize}
+                \item \textbf{Capability 1}: Free gradients (autodiff)
+                \item \textbf{Capability 2}: GPU parallelization
+                \item Often confused - they serve different purposes
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{BlackJAX: GPU-Native Sampling Framework}
+    \framesubtitle{Implementation by David Yallup}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{itemize}
+            \item Sampling traditionally CPU-bound
+            \item Different algorithms, same GPU challenge
+            \item Need unified GPU-native framework
+            \item From optimization to model comparison
+        \end{itemize}
+        \vspace{10pt}
+        \begin{itemize}
+            \item \textbf{BlackJAX}: Full JAX ecosystem
+            \item All algorithms GPU-accelerated  
+            \item Gradient descent through nested sampling
+            \item Unified interface, maximum performance
+        \end{itemize}
+        \column{0.48\textwidth}
+        \vspace{-10pt}
+        \includegraphics[width=\textwidth]{himmelblau_ns}
+    \end{columns}
+\end{frame}
+
+\section{Recent Results: GPU-NS for Cosmological Model Comparison}
+
+\begin{frame}{CMB Analysis: Ideal GPU-NS Use Case}
+    \framesubtitle{300× speedup vs CPU PolyChord}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{itemize}
+            \item \textbf{Problem}: 6-parameter $\Lambda$CDM analysis
+            \item \textbf{Likelihood}: Cosmic variance-limited CMB-TT
+            \item \textbf{Method}: JAX neural emulators + GPU-NS
+            \item \textbf{Result}: 12 seconds vs 1 hour (CPU)
+            \item \textbf{Vectorization}: Perfect scaling up to 1000 evaluations
+        \end{itemize}
+        \vspace{10pt}
+        \begin{block}{Key Insight}
+            \greentext{When likelihood vectorizes perfectly, GPU-NS dominates}
+        \end{block}
+        \column{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cmbscaling}
+        \vspace{5pt}
+        \small Near-perfect vectorization up to $\sim 10^3$ parallel calls
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Cosmic Shear Analysis: High-Dimensional Challenge}
+    \framesubtitle{39-dimensional $\Lambda$CDM vs $w_0w_a$ comparison}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{itemize}
+            \item \textbf{Parameters}: 7 cosmological + 30 nuisance + 2 baryonic
+            \item \textbf{Challenge}: CPU-NS would take $\sim$8 months
+            \item \textbf{GPU-NS Result}: 2 days on single A100
+            \item \textbf{Evidence}: Direct calculation with error bars
+            \item \textbf{Bayes Factor}: $\log B_{01} = 2.60 \pm 0.47$
+        \end{itemize}
+        \vspace{5pt}
+        \begin{block}{Vectorization Challenge}
+            Shear likelihood less vectorizable, but still massive speedup
+        \end{block}
+        \column{0.48\textwidth}
+        \includegraphics[width=\textwidth]{shearscaling}
+        \vspace{5pt}
+        \small Shear likelihood vectorization behavior on A100 GPU
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Cosmic Shear Results: Model Comparison}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \includegraphics[width=\textwidth]{w0wa_lcdm}
+        \vspace{5pt}
+        \small Marginalized cosmological parameter constraints
+        \column{0.48\textwidth}
+        \includegraphics[width=\textwidth]{fullposterior}
+        \vspace{5pt}
+        \small Full 39-dimensional posterior showing secondary mode discovered by NS
+    \end{columns}
+    \vspace{10pt}
+    \begin{center}
+        \redtext{\textbf{GPU-NS found multimodal structure missed by HMC}}
+    \end{center}
+\end{frame}
+
+\section{Current Work: Hierarchical Bayesian Models}
+
+\begin{frame}{Hierarchical Models: The Dimensionality Problem}
+    \begin{block}{Challenge}
+        Many scientific problems have nested structure: individual objects drawn from larger populations
+    \end{block}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{Naive Approach}
+            \begin{itemize}
+                \item Sample joint posterior: $P(\Theta, \{\phi_i\} | \{D_i\})$
+                \item $N$ objects $\times$ $n$ params each = $N \times n$ dimensions
+                \item Becomes computationally intractable
+                \item NS scales poorly with dimension
+            \end{itemize}
+        \end{block}
+        \column{0.48\textwidth}
+        \begin{block}{Solution: Analytic Marginalization}
+            \begin{itemize}
+                \item Marginalize object parameters $\{\phi_i\}$
+                \item Use Laplace approximation
+                \item Reduce to population parameters $\Theta$ only
+                \item Massive dimensional reduction
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Two Model Types: Different Computational Challenges}
+    \begin{center}
+    \small
+    \begin{tabular}{p{0.4\linewidth} | p{0.4\linewidth}}
+    \hline
+    \textbf{Factorizable Model} & \textbf{Coupled Model} \\
+    \hline
+    \hline
+    Population parameters $\Theta$ & Cosmological parameters $\Theta_{\text{cosmo}}$ \\
+    \hline
+    Many object parameters $\phi_i$ & Single large nuisance vector $\phi_{\text{nuis}}$ \\
+    \hline
+    Independent data $\{D_i\}$ & Single correlated data vector $\vec{D}$ \\
+    \hline
+    Factorizable likelihood: $\prod_i L(D_i | \phi_i, \Theta)$ & Non-factorizable multivariate Gaussian \\
+    \hline
+    Independent marginalization per object & Single high-dimensional marginalization \\
+    \hline
+    \textbf{Many low-D optimizations} & \textbf{One high-D optimization} \\
+    \hline
+    \end{tabular}
+    \end{center}
+    \vspace{10pt}
+    \begin{center}
+        \bluetext{\textbf{Key difference: likelihood factorizability determines computational strategy}}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Validation Results: Both Models Work}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{Factorizable Model}
+            \includegraphics[width=\textwidth]{hierarchical_laplace_validation}
+            \small Ground truth vs Laplace approximation
+        \end{block}
+        \column{0.48\textwidth}
+        \begin{block}{Coupled Model}
+            \includegraphics[width=\textwidth]{coupled_nuisance_laplace_validation}
+            \small Validation on coupled nuisance model
+        \end{block}
+    \end{columns}
+    \vspace{10pt}
+    \begin{center}
+        \greentext{\textbf{Both achieve machine precision accuracy ($<10^{-6}$ relative error)}}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Nested Sampling Validation}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{Hierarchical Model}
+            \includegraphics[width=\textwidth]{hierarchical_nested_sampling_validation}
+            \small Posterior recovery with NS on marginalized likelihood
+        \end{block}
+        \column{0.48\textwidth}
+        \begin{block}{Coupled Model}
+            \includegraphics[width=\textwidth]{coupled_nested_sampling_validation}
+            \small Triangle plot validation for coupled case
+        \end{block}
+    \end{columns}
+    \vspace{10pt}
+    \begin{center}
+        \greentext{\textbf{Perfect agreement between analytical and NS evidence estimates}}
+    \end{center}
+\end{frame}
+
+\section{Future Directions}
+
+\begin{frame}{Future Applications \& Developments}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{Immediate Applications}
+            \begin{itemize}
+                \item Multi-survey 3×2pt analyses 
+                \item Joint CMB + weak lensing + BAO
+                \item Real-time model comparison for alerts
+                \item Population-level astrophysics studies
+            \end{itemize}
+        \end{block}
+        \begin{block}{Technical Developments}
+            \begin{itemize}
+                \item Multi-GPU scaling
+                \item Single precision (2× memory, 2× speed)
+                \item Gradient-enhanced NS algorithms
+                \item Adaptive emulation strategies
+            \end{itemize}
+        \end{block}
+        \column{0.48\textwidth}
+        \begin{block}{Challenges Ahead}
+            \begin{itemize}
+                \item Field-level inference still challenging
+                \item Very high dimensions ($>100$) remain hard
+                \item Non-Gaussian posteriors need investigation
+                \item Systematic error propagation
+            \end{itemize}
+        \end{block}
+        \begin{block}{The Goal}
+            \begin{center}
+                \bluetext{\textbf{Make rigorous model comparison routine for next-generation surveys}}
+            \end{center}
+        \end{block}
+    \end{columns}
 \end{frame}
 
 % Acknowledgments slide
@@ -48,8 +319,7 @@
     
     \vfill
     
-    % Add collaborator photos if desired
-    % \student{photo.jpg}{Name}{Institution}
+    \textbf{Collaborators:} David Yallup, Will Handley, Davide Piras, Alessio Spurio Mancini
     
     \vspace*{\fill}
 \end{frame}

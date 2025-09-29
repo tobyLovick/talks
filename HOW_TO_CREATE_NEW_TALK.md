@@ -13,24 +13,20 @@ cd talks/
 # 1. Create new branch for your talk
 git checkout -b venue-year  # e.g., cambridge-2025
 
-# 2. Edit title page details
-# Edit title_page.sty and replace placeholders:
-# <+Short Title+> → Short version for footer
-# <+Full Title+> → Complete presentation title  
-# <+Subtitle+> → Presentation subtitle
-# <+Date+> → Presentation date
-
-# 3. Edit main presentation content
-# ONLY edit toby_lovick.tex, NOT the .sty files!
-# Replace the following placeholders in toby_lovick.tex:
+# 2. Edit ONLY toby_lovick.tex - add your title and content
+# Add after the \usepackage lines but before \begin{document}:
+# \title{Your Talk Title}
+# \date{Your Date}
+# 
+# Then replace content placeholders:
 # <+Section 1+>, <+Section 2+> → Your section titles
-# <+Frame title+> → Your slide titles
+# <+Frame title+> → Your slide titles  
 # <+Content+> → Your slide content
 
-# 4. Build presentation
+# 3. Build presentation
 latexmk -pdf toby_lovick.tex
 
-# 5. Commit your changes
+# 4. Commit your changes
 git add .
 git commit -m "Add presentation for [venue] [year]"
 ```
@@ -38,8 +34,9 @@ git commit -m "Add presentation for [venue] [year]"
 ## Critical Notes
 
 - **Work Directory**: Always work from within the talks/ folder that contains `toby_lovick.tex` before performing any git operations
-- **File Editing**: Edit `toby_lovick.tex` for content, NOT the `.sty` files
-- **Style Files**: The `.sty` files contain template configurations and should not be modified for individual talks
+- **File Editing**: Edit ONLY `toby_lovick.tex` - never edit `.sty` files for individual talks
+- **Title Setup**: Add `\title{}` and `\date{}` directly in the main `.tex` file, following Will Handley's approach
+- **Style Files**: The `.sty` files contain author info, styling and template configurations and should NEVER be modified for individual talks
 
 ## File Structure
 
@@ -57,13 +54,14 @@ talks/
 
 ## Template Placeholders
 
-### In `title_page.sty`:
-- `<+Short Title+>` → Brief title for footer (e.g., "GPU Nested Sampling")
-- `<+Full Title+>` → Complete presentation title
-- `<+Subtitle+>` → Presentation subtitle (optional)
-- `<+Date+>` → Presentation date
+### Title and Date (add to `toby_lovick.tex`):
+Add these lines after the `\usepackage` declarations but before `\begin{document}`:
+```latex
+\title{Your Talk Title Here}
+\date{Your Date Here}
+```
 
-### In `toby_lovick.tex`:
+### Content Placeholders (in `toby_lovick.tex`):
 - `<+Section 1+>`, `<+Section 2+>` → Your section names
 - `<+Frame title+>` → Individual slide titles
 - `<+Content+>` → Slide content (text, equations, figures, etc.)
@@ -149,13 +147,12 @@ Each presentation should have its own branch:
 # Create talk for Cambridge seminar
 git checkout -b cambridge-seminar-2025
 
-# Edit title_page.sty
-sed -i 's/<+Short Title+>/Bayesian Methods/g' title_page.sty
-sed -i 's/<+Full Title+>/Advanced Bayesian Methods in Cosmology/g' title_page.sty
-sed -i 's/<+Subtitle+>/A GPU-Accelerated Approach/g' title_page.sty
-sed -i 's/<+Date+>/March 15, 2025/g' title_page.sty
-
-# Edit content in toby_lovick.tex (replace placeholders with actual content)
+# Edit toby_lovick.tex to add title and content
+# After the \usepackage lines, add:
+# \title{Advanced Bayesian Methods in Cosmology}
+# \date{March 15, 2025}
+#
+# Then replace content placeholders with actual slides
 
 # Build and test
 latexmk -pdf toby_lovick.tex
