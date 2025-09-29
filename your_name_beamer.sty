@@ -1,0 +1,58 @@
+% Include your main style file
+\usepackage{your_name}
+
+% Slide layout - clean and professional
+\useoutertheme{infolines}
+\setbeamertemplate{headline}{}  % Remove headline for cleaner look
+\beamertemplatenavigationsymbolsempty{}  % Remove navigation symbols
+
+% Itemize settings for better spacing
+\settowidth{\leftmargini}{\usebeamertemplate{itemize item}}
+\addtolength{\leftmargini}{\labelsep}
+\settowidth{\leftmarginii}{\usebeamertemplate{itemize item}}
+\addtolength{\leftmarginii}{\labelsep}
+\settowidth{\leftmarginiii}{\usebeamertemplate{itemize item}}
+\addtolength{\leftmarginiii}{\labelsep}
+
+% Custom footline with contact info and slide numbers
+\setbeamerfont{footline}{size*={10pt}{10pt}}
+\setbeamertemplate{footline}{%
+    \begin{beamercolorbox}[leftskip=0.2cm,rightskip=0.2cm]{structure}
+        \email{your.email@university.edu}
+        \hfill
+        \tthref{your-website.com}
+        \hfill
+        \insertframenumber{} / \inserttotalframenumber{}
+    \end{beamercolorbox}
+}
+
+% Color scheme using matplotlib colors
+\setbeamercolor*{structure}{bg=C0!15,fg=C0}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamercolor{alerted text}{fg=C3}
+
+% Block styling
+\setbeamertemplate{blocks}[rounded]
+\setbeamercolor{block body}{bg=C0!5}
+\setbeamerfont{block title}{series=\bfseries}
+\setbeamercolor{block title example}{fg=C2, bg=C2!15}
+\setbeamercolor{block body example}{bg=C2!5}
+\setbeamercolor{block title alerted}{fg=C3, bg=C3!15}
+\setbeamercolor{block body alerted}{bg=C3!5}
+
+% TikZ for advanced graphics
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+% Command for adding student photos to slides
+\newcommand{\student}[3]{
+    \tikz[overlay,remember picture]{
+        \node[anchor=north east] (A) at ($(current page.north east)+(0,0)$) {\includegraphics[width=0.09\textheight]{people/#1}};
+        \node[anchor=north east] (B) at (A.north west) {#2};
+        \node[anchor=north east] (B) at (B.south east) {\tiny #3};
+    }
+    \vspace{-0.1\textheight}
+}
+
+% Start frame numbering from 0
+\setcounter{framenumber}{-1}

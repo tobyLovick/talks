@@ -1,0 +1,22 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+*.vrb
+*.fls
+*.fdb_latexmk
+_minted*/
+
+# PDF outputs (usually don't want to track these)
+*.pdf
+
+# Python environment
+venv/
+__pycache__/
+*.pyc
