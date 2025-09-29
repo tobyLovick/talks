@@ -4,7 +4,12 @@ This guide explains how to create a new presentation using this repository's mod
 
 ## Quick Start
 
+**IMPORTANT: All operations must be performed from within the `talks/` directory!**
+
 ```bash
+# 0. Navigate to the talks directory first!
+cd talks/
+
 # 1. Create new branch for your talk
 git checkout -b venue-year  # e.g., cambridge-2025
 
@@ -16,7 +21,8 @@ git checkout -b venue-year  # e.g., cambridge-2025
 # <+Date+> → Presentation date
 
 # 3. Edit main presentation content
-# Edit toby_lovick.tex and replace:
+# ONLY edit toby_lovick.tex, NOT the .sty files!
+# Replace the following placeholders in toby_lovick.tex:
 # <+Section 1+>, <+Section 2+> → Your section titles
 # <+Frame title+> → Your slide titles
 # <+Content+> → Your slide content
@@ -28,6 +34,12 @@ latexmk -pdf toby_lovick.tex
 git add .
 git commit -m "Add presentation for [venue] [year]"
 ```
+
+## Critical Notes
+
+- **Work Directory**: Always work from within the talks/ folder that contains `toby_lovick.tex` before performing any git operations
+- **File Editing**: Edit `toby_lovick.tex` for content, NOT the `.sty` files
+- **Style Files**: The `.sty` files contain template configurations and should not be modified for individual talks
 
 ## File Structure
 
