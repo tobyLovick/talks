@@ -1,5 +1,6 @@
 \documentclass[10pt]{beamer}
 
+
 % Load style files
 \usepackage{matplotlibcolors}
 \usepackage{toby_lovick_beamer}
@@ -9,9 +10,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{subcaption}
+\usepackage{colortbl}    % For coloring table cells
 
-\title{GPU-Accelerated Nested Sampling and Hierarchical Bayesian Models in Cosmology}
-\date{September 29, 2025}
+\title{High-Dimensional Bayesian Model Comparison in Cosmology}
+\date{\today}
 
 \begin{document}
 
@@ -23,88 +25,114 @@
 % Outline 
 \begin{frame}{Outline}
     \tableofcontents
+    \textbf{Collaborators:} David Yallup, Will Handley, Davide Piras, Alessio Spurio Mancini
+
 \end{frame}
 
 \section{Introduction \& Motivation}
 
-\begin{frame}{Modern Cosmology: High-Dimensional Inference Challenges}
-    \begin{columns}[T]
-        \column{0.49\textwidth}
-        \begin{block}{Computational Challenges}
-            \begin{itemize}
-                \item High-dimensional parameter spaces (20-100+ parameters)
-                \item Complex, multimodal posteriors
-                \item Expensive likelihood evaluations
-                \item Months of computation time
-                \item Model comparison bottlenecks
-            \end{itemize}
-        \end{block}
-        \column{0.49\textwidth}
-        \begin{block}{Upcoming Surveys}
-            \begin{itemize}
-                \item \textbf{Euclid}: Weak lensing + BAO
-                \item \textbf{Rubin Observatory}: Deep time-domain surveys
-                \item \textbf{Roman Space Telescope}: High-precision photometry
-                \item Need for robust model comparison
-                \item Bayesian evidence calculation essential
-            \end{itemize}
-        \end{block}
-    \end{columns}
-    \vspace{10pt}
-    \begin{center}
-        \Large
-        \bluetext{\textbf{These challenges demand new computational approaches}}
-    \end{center}
-\end{frame}
 
-\section{Technical Implementation: GPU-Accelerated Nested Sampling}
-
-\begin{frame}{GPU Computing Beyond Machine Learning}
-    \begin{columns}
+\begin{frame}{Bayesian Model Comparison}
+    \begin{columns}[t]
         \column{0.48\textwidth}
-        \begin{block}{GPU vs CPU Architecture}
+        \begin{block}{Bayes Theorem}
+            \begin{equation*}
+                P(\theta|d,M) = \frac{\mathcal{L}(d|\theta,M) \pi(\theta|M)}{\mathcal{Z}(d|M)}
+            \end{equation*}
+            \vspace{5pt}
+            The evidence $\mathcal{Z}$ is the integral of the likelihood over the prior:
+            \begin{equation*}
+                \mathcal{Z} = \int \mathcal{L}(\theta) \pi(\theta) d\theta
+            \end{equation*}
+            \vspace{5pt}
             \begin{itemize}
-                \item \textbf{CPU}: Few powerful cores, complex control
-                \item \textbf{GPU}: Many simple cores (1000s), simple control
-                \item \textbf{Memory bandwidth}: GPU ~10× faster
-                \item \textbf{Perfect for}: Independent parallel tasks
-                \item \textbf{Scientific algorithms}: MCMC chains, likelihood evaluations
+                \item \textbf{Key:} Penalizes model complexity
+                \begin{equation*}
+                    \log\mathcal{Z}  = \left<\log\mathcal{L}\right>_{\text{Post}} - D_\text{KL}(\text{Post}||\text{Prior})
+                    \end{equation*}
             \end{itemize}
         \end{block}
         \column{0.48\textwidth}
-        \begin{block}{Key Insight}
-            \begin{center}
-                \redtext{\textbf{GPU $\neq$ Machine Learning}}\\
-                GPUs accelerate any parallel algorithm
-            \end{center}
-        \end{block}
-        \begin{block}{Two Independent Capabilities}
+        \begin{block}{Model Comparison via Bayes Factors}
+            The posterior ratio of models is:
+            \begin{equation*}
+                \frac{P(M_0|d)}{P(M_1|d)} \propto B_{01} 
+            \end{equation*}
+            where the Bayes factor is:
+            \begin{equation*}
+                B_{01} = \frac{\mathcal{Z}_0}{\mathcal{Z}_1}
+            \end{equation*}
+            \vspace{5pt}
             \begin{itemize}
-                \item \textbf{Capability 1}: Free gradients (autodiff)
-                \item \textbf{Capability 2}: GPU parallelization
-                \item Often confused - they serve different purposes
+                \item $B_{01} > 1$: data favor model 0
+                \item $B_{01} < 1$: data favor model 1
+                \item Quantifies relative model support
             \end{itemize}
         \end{block}
     \end{columns}
+
 \end{frame}
+
+\begin{frame}{I am interested in: }
+    \begin{block}{Getting Bayesian Evidences ...}
+        \vspace{10pt}
+        \begin{columns}[T,onlytextwidth]
+            \column{0.3\textwidth}
+            
+            \textbf{Optimization:} 
+            \textbf{Posterior sampling:} 
+            \textbf{Model comparison:} 
+            \
+            \column {0.45\textwidth}
+            Find best-fit parameters\\
+            Quantify parameter uncertainties\\
+            Compare competing models\\
+            \column{0.25\textwidth}
+
+            \right
+            $\Omega_k^\text{MLE} = 0.001$\\
+            $\Omega_k = 0.001 \pm 0.002$\\
+            $P(\text{flat}|\text{data}) = 0.95$\\
+        \end{columns}
+        \vspace{5pt}
+        \centering
+        \bluetext{Each level is more expensive than the last}
+    \end{block}
+    \begin{block}{... As Quick As Possible}
+        \begin{itemize}
+            \item Next-generation surveys: \textit{Euclid}, \textit{Roman}, Rubin Observatory
+            \item Larger datasets, more complex models, higher dimensionality
+            \item Need to test multiple cosmological models efficiently
+            \item \redtext{GPUs are currently the next frontier for speeding up Bayesian inference (Gradients and Parallelization)}
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+
+\section{Technical Implementation: GPU-Accelerated Pipelines}
 
 \begin{frame}{BlackJAX: GPU-Native Sampling Framework}
     \framesubtitle{Implementation by David Yallup}
+    \begin{tikzpicture}[overlay,remember picture]
+        \node[anchor=north east,inner sep=0pt] at ([xshift=-0.3cm,yshift=-0.3cm]current page.north east) {
+            \includegraphics[height=1.2cm]{people/david_yallup.jpg}
+        };
+    \end{tikzpicture}
     \begin{columns}
         \column{0.48\textwidth}
         \begin{itemize}
-            \item Sampling traditionally CPU-bound
-            \item Different algorithms, same GPU challenge
-            \item Need unified GPU-native framework
-            \item From optimization to model comparison
-        \end{itemize}
-        \vspace{10pt}
-        \begin{itemize}
+            \item Traditionally: Move the lowest likelihood point to a new sample (with higher likelihood)
+            \item On GPU: Move \textbf{many} lowest points in parallel
+            \item Algorithm Directly vectorizable
             \item \textbf{BlackJAX}: Full JAX ecosystem
-            \item All algorithms GPU-accelerated  
-            \item Gradient descent through nested sampling
-            \item Unified interface, maximum performance
+            \item https://github.com/handley-lab/blackjax/
         \end{itemize}
+        \only<9>{
+            \begin{block}{Note}
+                \greentext{Algorithmic focus on likelihood shells is how NS is able to calculate evidences directly (and has a robust error bar - Skilling 2006).}
+            \end{block}
+        }
+
         \column{0.48\textwidth}
         \vspace{-10pt}
         \includegraphics<1>[width=\textwidth,page=1]{himmelblau_ns}%
@@ -115,10 +143,37 @@
         \includegraphics<6>[width=\textwidth,page=6]{himmelblau_ns}%
         \includegraphics<7>[width=\textwidth,page=7]{himmelblau_ns}%
         \includegraphics<8>[width=\textwidth,page=8]{himmelblau_ns}%
+        \includegraphics<9>[width=\textwidth,page=8]{himmelblau_ns}%
+
     \end{columns}
 \end{frame}
 
-\section{Recent Results: GPU-NS for Cosmological Model Comparison}
+
+
+\begin{frame}{CosmoPower-JAX: Neural Network Emulators}
+    \framesubtitle{Piras et al. 2023, 2024}
+    \begin{columns}[t]
+        \column{0.48\textwidth}
+        \begin{block}{Why Emulators?}
+            \begin{itemize}
+                \item Traditional Boltzmann solvers (CAMB, CLASS) too slow
+                \item Each likelihood call needs $P_{\delta\delta}(k,z)$ at many $k$, $z$ \textit{per likelihood}
+                \item Neural networks: trained once, evaluate $\sim10^6$ faster
+                \item JAX-based: Enables both HMC (gradients) and GPU-NS (vectorization)
+            \end{itemize}
+        \end{block}
+
+        \column{0.48\textwidth}
+        \begin{center}
+                \includegraphics[width=0.55\textwidth]{cmbscaling}
+        % \vspace{10pt}
+        \end{center}
+  
+    \end{columns}
+\end{frame}
+
+
+\section{Recent Results: GPU-NS for Cosmological Model Comparison (8 Months down to 2 Days)}
 
 \begin{frame}{CMB Analysis: Ideal GPU-NS Use Case}
     \framesubtitle{300× speedup vs CPU PolyChord}
@@ -128,223 +183,327 @@
             \item \textbf{Problem}: 6-parameter $\Lambda$CDM analysis
             \item \textbf{Likelihood}: Cosmic variance-limited CMB-TT
             \item \textbf{Method}: JAX neural emulators + GPU-NS
-            \item \textbf{Result}: 12 seconds vs 1 hour (CPU)
-            \item \textbf{Vectorization}: Perfect scaling up to 1000 evaluations
         \end{itemize}
-        \vspace{10pt}
-        \begin{block}{Key Insight}
-            \greentext{When likelihood vectorizes perfectly, GPU-NS dominates}
-        \end{block}
+        % \vspace{10pt}
+
+        % \vspace{5pt}
+        \small 
+        Near-perfect vectorization up to $\sim 10^3$ parallel calls
+        \begin{itemize}
+                        \item \textbf{Result}: 12 seconds on single L4 GPU
+\end{itemize}
         \column{0.48\textwidth}
-        \includegraphics[width=\textwidth]{cmbscaling}
+        \center
+        \vspace{-30pt}
+        \includegraphics[width=\textwidth]{Clplot2}
         \vspace{5pt}
-        \small Near-perfect vectorization up to $\sim 10^3$ parallel calls
+
+        \begin{block}{}
+            \only<2>{\greentext{When likelihood vectorizes perfectly, GPU-NS gains maximum speedup.}}
+        \end{block}
     \end{columns}
 \end{frame}
 
 \begin{frame}{Cosmic Shear Analysis: High-Dimensional Challenge}
     \framesubtitle{39-dimensional $\Lambda$CDM vs $w_0w_a$ comparison}
-    \begin{columns}
+    \begin{columns}[t]
         \column{0.48\textwidth}
-        \begin{itemize}
-            \item \textbf{Parameters}: 7 cosmological + 30 nuisance + 2 baryonic
-            \item \textbf{Challenge}: CPU-NS would take $\sim$8 months
-            \item \textbf{GPU-NS Result}: 2 days on single A100
-            \item \textbf{Evidence}: Direct calculation with error bars
-            \item \textbf{Bayes Factor}: $\log B_{01} = 2.60 \pm 0.47$
-        \end{itemize}
-        \vspace{5pt}
-        \begin{block}{Vectorization Challenge}
-            Shear likelihood less vectorizable, but still massive speedup
+        \begin{block}{$C^{\epsilon \epsilon}_{ij}(\ell)$}
+            \begin{itemize}
+                \item Angular shear power spectrum: $C^{\epsilon \epsilon}_{ij}(\ell)$
+                \item 10 tomographic redshift bins $(i,j)$
+                \item Signal = gravitational lensing + intrinsic alignments
+            \end{itemize}
         \end{block}
         \column{0.48\textwidth}
-        \includegraphics[width=\textwidth]{shearscaling}
+        \begin{block}{Parameters}
+            \begin{itemize}
+                \item \textbf{7 cosmological}: $\Omega_b, \Omega_{\rm cdm}, h, n_s, A_s, w_0, w_a$
+                \item \textbf{2 baryonic feedback}: $c_{\rm min}, \eta_0$
+                \item \textbf{30 nuisance}: intrinsic alignment ($A_{\rm IA}$), photo-$z$ shifts ($D_z$), shear bias ($m$) per bin
+            \end{itemize}
+        \end{block}
         \vspace{5pt}
-        \small Shear likelihood vectorization behavior on A100 GPU
     \end{columns}
+    % \vspace{5pt}
+    \begin{block}{Likelihood}
+        \small
+        \begin{equation*}
+            C^{\epsilon \epsilon}_{i j} (\ell) = \int_0^{\chi_H} \frac{W_i (\chi)  W_j (\chi)}{\chi^2}  P_{\delta \delta} \left(k = \frac{\ell+1/2}{\chi}, z \right) d\chi
+        \end{equation*}
+        \vspace{-10pt}
+        \begin{itemize}
+            \item Matter power spectrum $P_{\delta\delta}(k,z)$  == Physics
+            \item Window functions $W(\chi)$ encode redshift distributions == Observations
+            \item Multivariate Gaussian in $C^{\epsilon \epsilon}_{ij}(\ell)$ 
+        \end{itemize}
+    \end{block}
 \end{frame}
 
-\begin{frame}
+\begin{frame}{Piras et al. (2024): GPU-Accelerated HMC Analysis}
+    \framesubtitle{The future of cosmological likelihood-based inference (2405.12965)}
+    \vspace{-10pt}
+    \begin{columns}[t]
+        \column{0.48\textwidth}
+        \begin{block}{HMC + Decoupled Evidence}
+            \begin{itemize}
+                \item \textbf{Sampler}: NUTS (HMC)
+                \item 60 chains × 2000 samples each
+                \item Utilizes gradients for efficient exploration
+                \item \textbf{Evidence}: Normalizing flow trained on posterior
+                \item Uses \texttt{harmonic} package (Polanska et al. 2024)
+            \end{itemize}
+        \end{block}
+        \begin{block}{Implementation}
+            \begin{itemize}
+                \item Built on \texttt{JAX-cosmo} framework
+                \item CosmoPower-JAX emulators
+                \item NumPyro for HMC sampling
+            \end{itemize}
+        \end{block}
+
+        \column{0.48\textwidth}
+        \begin{block}{Results: Same 39D Cosmic Shear}
+            \begin{itemize}
+                \item \textbf{Time}: 2 days on 12 A100 GPUs
+                \item \textbf{Total}: 576 GPU-hours
+                \item \textbf{Evidence}: $\log B_{01} = 1.53 \pm 0.07$
+                \item Also Explored a 3-survey joint 3x2pt analysis (159D)
+            \end{itemize}
+        \end{block}
+        \vspace{5pt}
+        \begin{block}{Key Innovation}
+            \begin{itemize}
+                \item Showed GPU acceleration works for cosmology
+                \item Demonstrated emulators + GPU sampling
+                \item \redtext{Question: Can nested sampling compete?}
+            \end{itemize}
+        \end{block}
+    \end{columns}
+    \vspace{5pt}
+    \begin{center}
+        \small\textit{This work validates our GPU-NS results and provides direct comparison}
+    \end{center}
+\end{frame}
+
+\definecolor{highlightB2}{RGB}{209, 128, 15}   % oragne
+\definecolor{highlightB}{RGB}{255, 196, 115} % oragne
+\definecolor{highlightA}{RGB}{173, 216, 230} % Light Blue
+\definecolor{highlightA2}{RGB}{47, 101, 194} % Light Blue
+\definecolor{highlightC}{RGB}{255, 182, 193} % Light Pink
+\definecolor{highlightC2}{RGB}{250, 142, 159} % Light Pink
+\definecolor{highlightD}{RGB}{144, 238, 144} % Light Green
+
+\begin{frame}{Results of 2509.13307}
 
 \begin{table}[ht]
 \setlength{\tabcolsep}{4pt}
-\caption{The evidence and computation times for the models and samplers considered, where ``wall-clock" times and ``GPU-hours" are quoted as the time to run \textit{both} cosmologies, and are given by their scale (days, hours, minutes) for interpretability. (I) denotes the interpolated likelihoods, and (*) denotes the times reported by \cite{Piras_2024}. The (*) models were both run on a \texttt{jax\textunderscore cosmo} implementation of the ``full" shear likelihood, where the \texttt{polychord} likelihood differs by a normalisation factor, as well as using \texttt{CAMB} instead of emulation for calculating the matter power spectrum. In this table, the GPU-hours and $\log B_{01}$ columns provide the clearest comparison between the NUTS+\texttt{harmonic} and GPU-NS methods.}
 \label{tab:results} 
-\vskip 0.15in
+\vskip 0.1in
 \begin{center}
 \begin{small}
-
-\begin{tabular}{llcccccc}
+\begin{tabular}{llcccc}
 \toprule
-Model  & Method & $\log \mathcal{Z}_{\Lambda\text{CDM}}$ & $\log \mathcal{Z}_{w_0w_a}$ & $\bm{\log B_{01}}$ & Wall Clock & Hardware & \textbf{GPU-Hours}  \\ 
+Model  & Method  & $\bm{\log B_{01}}$ & Wall Clock & Hardware & \textbf{GPU-Hours}  \\ 
 \midrule
-CMB  &  \texttt{polychord} & 87573.4$\pm$ 0.3& - &-&  1 hour  & 1 CPU & - \\
-  &  GPU-NS & 87573.6$\pm$ 0.3& - & -& 12 seconds  & 1 L4 GPU & 0.003 \\
- &  NUTS + \texttt{harmonic} & 87572.3$\pm$ 0.007&- & -&  2 minutes  & 1 L4 GPU  & 0.03\\
+ CMB &  GPU-NS & -& \alt<2>{\cellcolor{highlightA}}{}12 seconds  & 1 L4 & \alt<2>{\cellcolor{highlightA}}{}0.003 \\
+ &  HMC + \texttt{harmonic} & -& \alt<2>{\cellcolor{highlightA}}{}2 minutes  & 1 L4  & \alt<2>{\cellcolor{highlightA}}{}0.03\\
 \midrule
-Shear &   GPU-NS &  $40958.09 \pm 0.31$ & $40955.49 \pm 0.33$ &$ 2.60 \pm 0.47$& 2 Days  & 1 A100 GPU & 48 \\
- &  NUTS + \texttt{harmonic} & $40956.58\pm  0.14$ &  $40954.38 \pm 0.31 $& $2.20 \pm 0.34 $ & 10 Hours & 1 A100 GPU & 10  \\
+ Shear &   GPU-NS &  $ 2.60 \pm 0.47$& \alt<1>{\cellcolor{highlightC2}}{} 2 Days  & 1 A100 & \alt<4>{\cellcolor{highlightC}}{}48 \\
+\alt<3>{\cellcolor{highlightB}}{} &  \alt<3>{\cellcolor{highlightB}}{}HMC + \texttt{harmonic} & \alt<3>{\cellcolor{highlightB}}{}$2.20 \pm 0.34 $ & \alt<3>{\cellcolor{highlightB}}{}10 Hours & \alt<3>{\cellcolor{highlightB}}{}1 A100 & \alt<3>{\cellcolor{highlightB}}{}\alt<4>{\cellcolor{highlightC2}}{}10  \\
 \midrule
-Shear (I)  & GPU-NS &  $40959.03 \pm 0.31$ & $40956.28 \pm 0.32$ & $2.74 \pm 0.44$ & 11 hours  & 1 A100 GPU & 11 \\
- &  NUTS + \texttt{harmonic} & $40956.67\pm  0.38$ &  $40954.05 \pm 0.39 $& $2.62 \pm 0.55 $ & 6 Hours & 1 A100 GPU & 6  \\ \midrule
-Shear (*)   &  \texttt{polychord} + \texttt{CAMB} & $-107.03\pm 0.27$& $-107.81 \pm 0.74$& $0.78 \pm 0.79$& 8 Months  & 48 CPUs & - \\
-   &  NUTS + \texttt{harmonic} & $40956.55 \pm 0.06$& $40955.03 \pm 0.04$ & $1.53 \pm 0.07$ & 2 Days &12 A100 GPUs & 576\\ 
+Shear (I)  & GPU-NS &  $2.74 \pm 0.44$ & 11 hours  & 1 A100 & \alt<4>{\cellcolor{highlightC}}{}11 \\
+ &  HMC + \texttt{harmonic} &  $2.62 \pm 0.55 $ & 6 Hours & 1 A100 & \alt<4>{\cellcolor{highlightC2}}{} 6  \\ \midrule
+Shear (*)   &  \texttt{polychord} + \texttt{CAMB} & $0.78 \pm 0.79$& \alt<1>{\cellcolor{highlightC2}}{}8 Months  & 48 CPUs & - \\
+ \alt<3>{\cellcolor{highlightB}}{}    & \alt<3>{\cellcolor{highlightB}}{}  HMC + \texttt{harmonic} & \alt<3>{\cellcolor{highlightB}}{}$1.53 \pm 0.07$ & \alt<3>{\cellcolor{highlightB}}{} \alt<3>{\cellcolor{highlightB}}{}2 Days &\alt<3>{\cellcolor{highlightB}}{}12 A100s & \alt<3>{\cellcolor{highlightB}}{} 576\\
+
 
 \bottomrule
 \end{tabular}
 \end{small}
+\begin{tiny}
+\caption*{(I) denotes interpolated likelihoods, and (*) denotes Piras (2024) likelihood/times.}
+\end{tiny}
 \end{center}
-\vskip -0.1in
 \end{table}
 
+% --- CHANGING TEXT SECTION (this part was likely already working) ---
+\begin{overlayarea}{\textwidth}{3.5cm}
+
+\only<2>{
+\textcolor{highlightA2}{\textbf{Vectorised Likelihoods}:} In the case that the likelihood function can be perfectly vectorised (CMB), GPU-NS achieves huge speed-up, even over HMC. Not high enough dimension for HMC to out-scale due to gradient usepackage
+}
+
+\only<3>{
+\textcolor{highlightB2}{\textbf{Shear Versus Shear (*)}:} With identical HMC (numpyro) implementations, this comparison shows the speed-up acheived by being JAX-native rather than just JAX-compatible. 
+}
+\only<4>{
+    \vspace{-20pt}
+
+\begin{columns}
+
+    \column{0.7\textwidth}
+    \small
+\textcolor{highlightC2}{\textbf{Interpolation}:} The likelihood is so large that the GPU is unable to vectorise (compute-bound). Evaluating the matter power spectrum at fewer z-values and interpolating makes the execution time curve flatter, an advantage for both methods (but seemingly more for NS). \\
+% include small graphic to the right of the text
+    \column{0.3\textwidth}
+\includegraphics[width=\textwidth]{shearscaling.pdf}
+\end{columns}
+}
+
+\end{overlayarea}
+
 \end{frame}
+
 \begin{frame}{Cosmic Shear Results: Model Comparison}
+    \only<1>{%
     \begin{columns}
-        \column{0.48\textwidth}
+        \column{0.6\textwidth}
         \includegraphics[width=\textwidth]{w0wa_lcdm}
         \vspace{5pt}
-        \small Marginalized cosmological parameter constraints
         \column{0.48\textwidth}
-        \includegraphics[width=\textwidth]{fullposterior}
-        \vspace{5pt}
-        \small Full 39-dimensional posterior showing secondary mode discovered by NS
+        % Only show fullposterior on overlay 2 and above
+        
+        \begin{itemize}
+            \item Perfect agreement with HMC posteriors (both ours and Piras (2024)
+            \item $w_0w_a$ = (-1,0) correctly recovered from mock data
+            \item GPU-NS achieves 2.6 ± 0.5 log-evidence in favour of $\Lambda$CDM
+            \item $e^{2.6} \approx 13:1$ odds in favour of $\Lambda$CDM
+            \item ** Data is Un-noised
+        \end{itemize}
+        }
     \end{columns}
-    \vspace{10pt}
-    \begin{center}
-        \redtext{\textbf{GPU-NS found multimodal structure missed by HMC}}
-    \end{center}
+    % Overlay the fullposterior plot in the center on overlay 2
+    \only<2>{
+        \center
+        \includegraphics[width=0.74\textwidth]{fullposterior}
+    }
 \end{frame}
 
-\section{Current Work: Hierarchical Bayesian Models}
 
-\begin{frame}{Hierarchical Models: The Dimensionality Problem}
-    \begin{block}{Challenge}
-        Many scientific problems have nested structure: individual objects drawn from larger populations
+\begin{frame}{Next Target and Dimensional Problems}
+     \begin{block}{3 by 3x2pt Analysis}
+        \begin{itemize}
+            \item Piras (2024) also looks at a 3 survey joint analysis: 159 dimensions
+            \item Now each survey also looks at galaxy clustering and galaxy-galaxy lensing ($T_\mathcal{L}$ thankfully unchanged)
+            \item 7 cosmological + 2 baryonic + 3 sets of 50 nuisance parameters
+        \end{itemize}
     \end{block}
-    \begin{columns}
-        \column{0.48\textwidth}
-        \begin{block}{Naive Approach}
-            \begin{itemize}
-                \item Sample joint posterior: $P(\Theta, \{\phi_i\} | \{D_i\})$
-                \item $N$ objects $\times$ $n$ params each = $N \times n$ dimensions
-                \item Becomes computationally intractable
-                \item NS scales poorly with dimension
-            \end{itemize}
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Solution: Analytic Marginalization}
-            \begin{itemize}
-                \item Marginalize object parameters $\{\phi_i\}$
-                \item Use Laplace approximation
-                \item Reduce to population parameters $\Theta$ only
-                \item Massive dimensional reduction
-            \end{itemize}
-        \end{block}
-    \end{columns}
-\end{frame}
+    
+    \begin{block}{Challenge}
+        Nested Sampling scales cubically with dimension $d$:
+        \begin{equation*}
+            T_\text{NS} \propto T_\mathcal{L} \times d^3  \only<2>{\hskip 1cm ( \div \text{parallelization} )}
+        \end{equation*}
+        \redtext{With $T_\mathcal{L}$ unchanged, NS would take 250 GPU-days ($\mathcal{O}$(£1000))}
+    \end{block}
 
-\begin{frame}{Two Model Types: Different Computational Challenges}
-    \begin{center}
-    \small
-    \begin{tabular}{p{0.4\linewidth} | p{0.4\linewidth}}
-    \hline
-    \textbf{Factorizable Model} & \textbf{Coupled Model} \\
-    \hline
-    \hline
-    Population parameters $\Theta$ & Cosmological parameters $\Theta_{\text{cosmo}}$ \\
-    \hline
-    Many object parameters $\phi_i$ & Single large nuisance vector $\phi_{\text{nuis}}$ \\
-    \hline
-    Independent data $\{D_i\}$ & Single correlated data vector $\vec{D}$ \\
-    \hline
-    Factorizable likelihood: $\prod_i L(D_i | \phi_i, \Theta)$ & Non-factorizable multivariate Gaussian \\
-    \hline
-    Independent marginalization per object & Single high-dimensional marginalization \\
-    \hline
-    \textbf{Many low-D optimizations} & \textbf{One high-D optimization} \\
-    \hline
-    \end{tabular}
-    \end{center}
+    % \begin{block}{Solutions}
+    %     \begin{itemize}
+    %         \item Traditional: More compute (parallelization, better hardware). Nothing else can be reduced.
+    %         \item \textbf{Observation}: If that triangle plot was so ridiculous, does that motivate not sampling all nuisance parameters?
+    %         \only<3>{\item \textbf{Answer}: Yes, if we can marginalize them out analytically.}
+    %     \end{itemize}
+    % \end{block}  
+\end{frame}
+\section{Next Steps}
+
+\begin{frame}{Laplace-Approximation Optimisation}
+    \begin{block}{Key Idea: Marginalize Nuisance Parameters}
+        \begin{itemize}
+            \item Many nuisance parameters (e.g. photo-z shifts, shear biases) are \textbf{uninteresting} but \textbf{necessary}
+            \item Laplace approximation: Gaussian Assumption around the maximum a posteriori (MAP) allows analytic marginalisation
+        \end{itemize}
+    \end{block}
+    \begin{block}{LAO algorithm}
+        \begin{columns}
+            \column{0.65\textwidth}
+            \begin{itemize}
+                \item Draw sample cosmological parameters ($\theta$)
+                \item At this fixed $\theta$, optimize nuisance parameters ($\phi$) to get MAP (using a gradient based optimizer)
+                \item Get auto-diff Hessian at MAP to get covariance of Gaussian approximation
+                \item $\mathcal{L}(d|\theta) \approx \mathcal{L}(d|\theta, \phi_{\text{MAP}}) \div \det (2 \pi H_\text{MAP})^{1/2}$
+            \end{itemize}
+            \column{0.33\textwidth}
+            \begin{center}
+                \vspace{-10pt}
+                \includegraphics[width=0.8\textwidth]{w0wa_lcdm}
+            \end{center}
+        \end{columns}
+    \end{block}
     \vspace{10pt}
     \begin{center}
-        \bluetext{\textbf{Key difference: likelihood factorizability determines computational strategy}}
+        \bluetext{\textbf{Result}: Reduce 159D problem to 11D problem for NS}
     \end{center}
 \end{frame}
 
-\begin{frame}{Validation Results: Both Models Work}
-    \begin{columns}
-        \column{0.48\textwidth}
-        \begin{block}{Factorizable Model}
-            \includegraphics[width=\textwidth]{hierarchical_laplace_validation}
-            \small Ground truth vs Laplace approximation
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Coupled Model}
-            \includegraphics[width=\textwidth]{coupled_nuisance_laplace_validation}
-            \small Validation on coupled nuisance model
-        \end{block}
-    \end{columns}
+\begin{frame}{LAO is not new!}
+    \begin{block}{Hadzhyiska et al. 2023}
+        \begin{itemize}
+            \item Stage IV weak lensing analysis (identical parameter set)
+            \item Used LAO for nuisance parameter optimization
+            \item Hand-Derived Hessians/Grads
+        \end{itemize}
+    \end{block}
+    \begin{block}{High Dimensional Analysis \only<2>{: Hierarchical Models}}
+
+     \only<1>{
+                \begin{table}[h]
+                    \centering
+                    \begin{tabular}{l| c c c }
+                        \toprule
+                        \textbf{\# Parameters} & \textbf{Optimisation} & \textbf{Posteriors} & \textbf{Evidences} \\
+                        \midrule
+                        $10^7$ & All Params & -- & -- \\
+                        $10^4$ & -- & All Params & -- \\
+                        $10^1$ & -- & -- & All Params  \\
+                        \midrule
+                        Current LAO & Nuisance & Cosmology & -- \\
+                        Our proposal& Nuisance & -- & Cosmology \\
+                        \bottomrule
+                    \end{tabular}
+                \end{table}
+        }
+        \only<2>{
+                \begin{table}[h]
+                    \centering
+                    \begin{tabular}{l| c c c }
+                        \toprule
+                        \textbf{\# Parameters} & \textbf{Optimisation} & \textbf{Posteriors} & \textbf{Evidences} \\
+                        \midrule
+                        $10^7$ & All Params & -- & -- \\
+                        $10^4$ & -- & All Params & -- \\
+                        $10^1$ & -- & -- & All Params  \\
+                        \midrule
+                        Current LAO & Object & Population & -- \\
+                        Our proposal& Object & -- & Population \\
+                        \bottomrule
+                    \end{tabular}
+                \end{table}
+    }
     \vspace{10pt}
-    \begin{center}
-        \greentext{\textbf{Both achieve machine precision accuracy ($<10^{-6}$ relative error)}}
-    \end{center}
+    
+\end{block}
+\begin{center}
+    \blacktext{\textbf{Key Insight}: In only 10s of dimensions, Nested Sampling becomes feasible again!}
+\end{center}
+
 \end{frame}
 
-\begin{frame}{Nested Sampling Validation}
-    \begin{columns}
-        \column{0.48\textwidth}
-        \begin{block}{Hierarchical Model}
-            \includegraphics[width=\textwidth]{hierarchical_nested_sampling_validation}
-            \small Posterior recovery with NS on marginalized likelihood
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Coupled Model}
-            \includegraphics[width=\textwidth]{coupled_nested_sampling_validation}
-            \small Triangle plot validation for coupled case
-        \end{block}
-    \end{columns}
-    \vspace{10pt}
-    \begin{center}
-        \greentext{\textbf{Perfect agreement between analytical and NS evidence estimates}}
-    \end{center}
-\end{frame}
-
-\section{Future Directions}
-
-\begin{frame}{Future Applications \& Developments}
-    \begin{columns}
-        \column{0.48\textwidth}
-        \begin{block}{Immediate Applications}
-            \begin{itemize}
-                \item Multi-survey 3×2pt analyses 
-                \item Joint CMB + weak lensing + BAO
-                \item Real-time model comparison for alerts
-                \item Population-level astrophysics studies
-            \end{itemize}
-        \end{block}
-        \begin{block}{Technical Developments}
-            \begin{itemize}
-                \item Multi-GPU scaling
-                \item Single precision (2× memory, 2× speed)
-                \item Gradient-enhanced NS algorithms
-                \item Adaptive emulation strategies
-            \end{itemize}
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Challenges Ahead}
-            \begin{itemize}
-                \item Field-level inference still challenging
-                \item Very high dimensions ($>100$) remain hard
-                \item Non-Gaussian posteriors need investigation
-                \item Systematic error propagation
-            \end{itemize}
-        \end{block}
+\begin{frame}{Summary}
+    \begin{block}{}
+        \begin{itemize}
+            \item Evidences are valuable but costly
+            \item GPU-accelerated nested sampling enables fast, scalable Bayesian model comparison
+            \item More parallelising means even more gains for NS.
+            \item Come and ask me about JAX pipelines
+        \end{itemize}
+    \end{block}    
         \begin{block}{The Goal}
             \begin{center}
                 \bluetext{\textbf{Make rigorous model comparison routine for next-generation surveys}}
             \end{center}
         \end{block}
-    \end{columns}
 \end{frame}
 
 % Acknowledgments slide
@@ -354,27 +513,30 @@ Shear (*)   &  \texttt{polychord} + \texttt{CAMB} & $-107.03\pm 0.27$& $-107.81 
     
     {\Huge\bfseries Thank You!}
     
-    \vspace{1cm}
-    
-    {\Large Questions?}
     
     \vfill
     
-    \textbf{Collaborators:} David Yallup, Will Handley, Davide Piras, Alessio Spurio Mancini
-    
-    \vspace{0.5cm}
-    
-    % Add collaborator photos
-    \begin{center}
-    \includegraphics[height=0.8cm]{people/david_yallup.jpg}
-    \includegraphics[height=0.8cm]{people/will_handley.jpg}
-    \includegraphics[height=0.8cm]{people/toby_lovick.jpg}
-    \includegraphics[height=0.8cm]{people/metha_prathaban.jpg}
-    \includegraphics[height=0.8cm]{people/adam_ormondroyd.jpg}
-    \includegraphics[height=0.8cm]{people/sam_leeney.jpg}
-    \end{center}
     
     \vspace*{\fill}
 \end{frame}
 
+\begin{frame}{Prior Volume Effects: 2509.13220}
+    \begin{tikzpicture}[overlay,remember picture]
+        \node[anchor=north east,inner sep=0pt] at ([xshift=-0.3cm,yshift=-0.3cm]current page.north east) {
+            \includegraphics[height=1.2cm]{people/adam_ormondroyd.jpg}
+        };
+    \end{tikzpicture}
+    \includegraphics[width=\textwidth]{prior_volume1}
+    \includegraphics[width=\textwidth]{prior_volume2}
+
+\end{frame}
+
+\begin{frame}{Projection Effects}
+    \includegraphics[width=\textwidth]{projection}
+\end{frame}
+
+\begin{frame}{MUSE Plot (2112.09354)}
+    \includegraphics[width=\textwidth]{MUSE}
+
+\end{frame}
 \end{document}
