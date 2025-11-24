@@ -11,9 +11,11 @@
 \usepackage{booktabs}
 \usepackage{subcaption}
 \usepackage{colortbl}    % For coloring table cells
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 
-\title{High-Dimensional Bayesian Model Comparison in Cosmology}
-\date{\today}
+\title{Laplace Approximation Optimization for Scalable Field-Level Inference}
+\date{FLI Workshop, November 2025}
 
 \begin{document}
 
@@ -22,521 +24,957 @@
     \titlepage
 \end{frame}
 
-% Outline 
+% Outline
 \begin{frame}{Outline}
     \tableofcontents
-    \textbf{Collaborators:} David Yallup, Will Handley, Davide Piras, Alessio Spurio Mancini
-
+    \textbf{Collaborators:} David Yallup, Will Handley, Oleg Savchenko, Davide Piras
 \end{frame}
 
-\section{Introduction \& Motivation}
+\section{Introduction \& Context}
 
-
-\begin{frame}{Bayesian Model Comparison}
-    \begin{columns}[t]
-        \column{0.48\textwidth}
-        \begin{block}{Bayes Theorem}
-            \begin{equation*}
-                P(\theta|d,M) = \frac{\mathcal{L}(d|\theta,M) \pi(\theta|M)}{\mathcal{Z}(d|M)}
-            \end{equation*}
-            \vspace{5pt}
-            The evidence $\mathcal{Z}$ is the integral of the likelihood over the prior:
-            \begin{equation*}
-                \mathcal{Z} = \int \mathcal{L}(\theta) \pi(\theta) d\theta
-            \end{equation*}
-            \vspace{5pt}
-            \begin{itemize}
-                \item \textbf{Key:} Penalizes model complexity
-                \begin{equation*}
-                    \log\mathcal{Z}  = \left<\log\mathcal{L}\right>_{\text{Post}} - D_\text{KL}(\text{Post}||\text{Prior})
-                    \end{equation*}
-            \end{itemize}
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Model Comparison via Bayes Factors}
-            The posterior ratio of models is:
-            \begin{equation*}
-                \frac{P(M_0|d)}{P(M_1|d)} \propto B_{01} 
-            \end{equation*}
-            where the Bayes factor is:
-            \begin{equation*}
-                B_{01} = \frac{\mathcal{Z}_0}{\mathcal{Z}_1}
-            \end{equation*}
-            \vspace{5pt}
-            \begin{itemize}
-                \item $B_{01} > 1$: data favor model 0
-                \item $B_{01} < 1$: data favor model 1
-                \item Quantifies relative model support
-            \end{itemize}
-        \end{block}
-    \end{columns}
-
-\end{frame}
-
-\begin{frame}{I am interested in: }
-    \begin{block}{Getting Bayesian Evidences ...}
-        \vspace{10pt}
-        \begin{columns}[T,onlytextwidth]
-            \column{0.3\textwidth}
-            
-            \textbf{Optimization:} 
-            \textbf{Posterior sampling:} 
-            \textbf{Model comparison:} 
-            \
-            \column {0.45\textwidth}
-            Find best-fit parameters\\
-            Quantify parameter uncertainties\\
-            Compare competing models\\
-            \column{0.25\textwidth}
-
-            \right
-            $\Omega_k^\text{MLE} = 0.001$\\
-            $\Omega_k = 0.001 \pm 0.002$\\
-            $P(\text{flat}|\text{data}) = 0.95$\\
-        \end{columns}
-        \vspace{5pt}
-        \centering
-        \bluetext{Each level is more expensive than the last}
-    \end{block}
-    \begin{block}{... As Quick As Possible}
+\begin{frame}{The Dimensionality Challenge}
+    \begin{block}{Field-Level Inference Scale}
         \begin{itemize}
-            \item Next-generation surveys: \textit{Euclid}, \textit{Roman}, Rubin Observatory
-            \item Larger datasets, more complex models, higher dimensionality
-            \item Need to test multiple cosmological models efficiently
-            \item \redtext{GPUs are currently the next frontier for speeding up Bayesian inference (Gradients and Parallelization)}
+            \item \textbf{Cosmological parameters}: $\sim$7 parameters ($\Omega_m, \sigma_8, w_0, w_a$, etc.)
+            \item \textbf{Initial conditions}: $\sim$2 million parameters ($128^3$ pixel box)
+            \item \textbf{Forward model}: Initial conditions $\rightarrow$ observed galaxy field
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{block}{The Problem}
+        \begin{itemize}
+            \item Nested sampling scales as $\mathcal{O}(d^3)$ with dimension
+            \item \redtext{2 million dimensions is completely intractable}
+            \item Even "moderate" 157D (3-survey analysis): $\sim$250 GPU-days
+            \item Need evidences for rigorous model comparison
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{center}
+        \bluetext{\textbf{Question}: Can we make ultra-high-D inference feasible?}
+    \end{center}
+\end{frame}
+
+\begin{frame}{The Observation: Most Parameters Are Boring}
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{fullposterior}
+    \end{center}
+    \vspace{-5pt}
+    \begin{itemize}
+        \item 37D cosmic shear: 7 cosmology + 30 nuisance parameters
+        \item Top-left 7×7: \textcolor{blue}{Interesting! Non-Gaussian! Science!}
+        \item Everything else: Gaussian, boring, uninteresting
+        \item \redtext{\textbf{Why are we nested sampling over parameters we don't care about?}}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Where FLI Meets Inference Methods}
+    \begin{table}[h]
+        \centering
+        \begin{tabular}{l| c c c }
+            \toprule
+            \textbf{\# Parameters} & \textbf{Optimization} & \textbf{Posteriors} & \textbf{Evidences} \\
+            \midrule
+            $10^7$ & All Params & -- & -- \\
+            $10^4$ & -- & All Params & -- \\
+            $10^1$ & -- & -- & All Params  \\
+            \midrule
+            \textbf{Current typical} & -- & All Params & Maybe \\
+            \textcolor{red}{\textbf{LAO proposal}} & \textcolor{red}{Field/Nuisance} & \textcolor{red}{--} & \textcolor{red}{Cosmology} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{10pt}
+
+    \begin{block}{The LAO Proposal}
+        \begin{itemize}
+            \item If you're going to optimize, might as well nested sample what's left
+            \item Optimize over boring/field parameters (Laplace approximation)
+            \item Nested sample over interesting cosmological parameters
+            \item \greentext{157D $\rightarrow$ 7D nested sampling problem!}
         \end{itemize}
     \end{block}
 \end{frame}
 
+\begin{frame}{The LAO Vision}
+    \begin{block}{Core Idea}
+        \begin{itemize}
+            \item Most parameters are approximately Gaussian in their posteriors
+            \item Don't waste time sampling them - \textbf{optimize and marginalize}
+            \item Use JAX for automatic differentiation (no hand-derived gradients!)
+            \item Focus nested sampling on the interesting, non-Gaussian cosmology
+        \end{itemize}
+    \end{block}
 
-\section{Technical Implementation: GPU-Accelerated Pipelines}
+    \vspace{10pt}
 
-\begin{frame}{BlackJAX: GPU-Native Sampling Framework}
-    \framesubtitle{Implementation by David Yallup}
-    \begin{tikzpicture}[overlay,remember picture]
-        \node[anchor=north east,inner sep=0pt] at ([xshift=-0.3cm,yshift=-0.3cm]current page.north east) {
-            \includegraphics[height=1.2cm]{people/david_yallup.jpg}
-        };
-    \end{tikzpicture}
+    \begin{block}{Three Application Regimes}
+        \begin{enumerate}
+            \item \textbf{Hierarchical models}: Population vs object parameters (e.g., SNe)
+            \item \textbf{Cosmological-Nuisance}: Cosmology vs systematics (e.g., cosmic shear)
+            \item \textbf{Field-Level}: Cosmology vs initial conditions (e.g., LSS reconstruction)
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\section{Laplace Approximation Fundamentals}
+
+\begin{frame}{What is the Laplace Approximation?}
+    \begin{block}{The Basic Idea}
+        Approximate a complicated distribution with a Gaussian centered at the maximum
+    \end{block}
+
+    \vspace{10pt}
+
     \begin{columns}
         \column{0.48\textwidth}
-        \begin{itemize}
-            \item Traditionally: Move the lowest likelihood point to a new sample (with higher likelihood)
-            \item On GPU: Move \textbf{many} lowest points in parallel
-            \item Algorithm Directly vectorizable
-            \item \textbf{BlackJAX}: Full JAX ecosystem
-            \item https://github.com/handley-lab/blackjax/
-        \end{itemize}
-        \only<9>{
-            \begin{block}{Note}
-                \greentext{Algorithmic focus on likelihood shells is how NS is able to calculate evidences directly (and has a robust error bar - Skilling 2006).}
-            \end{block}
-        }
+        \textbf{Example 1D posteriors:}
+
+        \vspace{5pt}
+
+        % Placeholder for 1D LA examples
+        \begin{center}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [1D Laplace Approximation\\
+                Illustration Placeholder]\\
+                \vspace{1cm}
+                Show Gaussian fits to various\\
+                posterior shapes
+            }}
+        \end{center}
 
         \column{0.48\textwidth}
-        \vspace{-10pt}
-        \includegraphics<1>[width=\textwidth,page=1]{himmelblau_ns}%
-        \includegraphics<2>[width=\textwidth,page=2]{himmelblau_ns}%
-        \includegraphics<3>[width=\textwidth,page=3]{himmelblau_ns}%
-        \includegraphics<4>[width=\textwidth,page=4]{himmelblau_ns}%
-        \includegraphics<5>[width=\textwidth,page=5]{himmelblau_ns}%
-        \includegraphics<6>[width=\textwidth,page=6]{himmelblau_ns}%
-        \includegraphics<7>[width=\textwidth,page=7]{himmelblau_ns}%
-        \includegraphics<8>[width=\textwidth,page=8]{himmelblau_ns}%
-        \includegraphics<9>[width=\textwidth,page=8]{himmelblau_ns}%
-
+        \textbf{When does it work?}
+        \begin{itemize}
+            \item \greentext{Excellent}: True Gaussian posteriors
+            \item \greentext{Good}: Approximately symmetric, unimodal
+            \item \redtext{Poor}: Strongly non-Gaussian, multimodal
+            \item \bluetext{Key}: Works better with more data (CLT)
+        \end{itemize}
     \end{columns}
 \end{frame}
 
+\begin{frame}{The Central Limit Theorem Connection}
+    \begin{block}{Why LA Gets Better with Dimension}
+        \begin{itemize}
+            \item With sufficient data, likelihoods become increasingly Gaussian
+            \item Central Limit Theorem: sum of many weak observations $\rightarrow$ Gaussian
+            \item In high-D: even weak per-parameter non-Gaussianity averages out
+            \item \textbf{Field-level}: millions of weakly observed modes $\rightarrow$ nearly Gaussian
+        \end{itemize}
+    \end{block}
 
+    \vspace{10pt}
 
-\begin{frame}{CosmoPower-JAX: Neural Network Emulators}
-    \framesubtitle{Piras et al. 2023, 2024}
-    \begin{columns}[t]
+    \begin{columns}
         \column{0.48\textwidth}
-        \begin{block}{Why Emulators?}
-            \begin{itemize}
-                \item Traditional Boltzmann solvers (CAMB, CLASS) too slow
-                \item Each likelihood call needs $P_{\delta\delta}(k,z)$ at many $k$, $z$ \textit{per likelihood}
-                \item Neural networks: trained once, evaluate $\sim10^6$ faster
-                \item JAX-based: Enables both HMC (gradients) and GPU-NS (vectorization)
-            \end{itemize}
-        \end{block}
+        \begin{center}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [CLT Illustration Placeholder]\\
+                \vspace{1.5cm}
+                Show convergence to Gaussian\\
+                with increasing data
+            }}
+        \end{center}
+
+        \column{0.48\textwidth}
+        \textbf{Practical implications:}
+        \begin{itemize}
+            \item Nuisance parameters: typically 30-150 dimensions
+            \item Initial conditions: 2 million dimensions
+            \item \greentext{LA penalty decreases per dimension as $d$ grows}
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Mathematical Framework: The Marginalized Likelihood}
+    \framesubtitle{Explicit derivation of LAO}
+
+    \begin{block}{Goal: Marginalize out nuisance/field parameters}
+        We want the marginalized likelihood:
+        \begin{equation*}
+            p(d|\theta) = \int p(d|\theta, \phi) \, p(\phi|\theta) \, d\phi
+        \end{equation*}
+        where $\theta$ = interesting (cosmology), $\phi$ = nuisance/field parameters
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Laplace Approximation Strategy}
+        \begin{enumerate}
+            \item Find the maximum a posteriori (MAP) estimate:
+            \begin{equation*}
+                \hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \log p(\phi|\theta)\right]
+            \end{equation*}
+
+            \item Approximate the posterior $p(\phi|\theta, d)$ as Gaussian:
+            \begin{equation*}
+                p(\phi|\theta, d) \approx \mathcal{N}(\hat{\phi}, H^{-1})
+            \end{equation*}
+            where $H = -\nabla^2_\phi \left[\log p(d|\theta, \phi) + \log p(\phi|\theta)\right]|_{\hat{\phi}}$
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Mathematical Framework: The Laplace Formula}
+    \begin{block}{Completing the Marginalization}
+        Using Bayes theorem: $p(d|\theta) = \frac{p(d|\theta,\phi) p(\phi|\theta)}{p(\phi|\theta,d)}$
+
+        \vspace{5pt}
+
+        At the MAP, this gives:
+        \begin{equation*}
+            \boxed{p(d|\theta) \approx p(d|\theta, \hat{\phi}) \, p(\hat{\phi}|\theta) \, \left|\frac{2\pi}{H}\right|^{1/2}}
+        \end{equation*}
+
+        Or in log space:
+        \begin{equation*}
+            \log p(d|\theta) \approx \log p(d|\theta, \hat{\phi}) + \log p(\hat{\phi}|\theta) - \frac{1}{2}\log\det(H) + \text{const}
+        \end{equation*}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{What We Need}
+        \begin{enumerate}
+            \item $\hat{\phi}(\theta)$ - the MAP estimate (via optimization)
+            \item $\log\det(H)$ - log determinant of the Hessian (via auto-diff or structure)
+            \item $p(d|\theta,\hat{\phi})$ - likelihood at MAP (already computed during optimization)
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Implementation with JAX}
+    \begin{block}{JAX Gives You Everything For Free}
+        \begin{itemize}
+            \item \textbf{Gradients}: \texttt{jax.grad} for optimization
+            \item \textbf{Hessians}: \texttt{jax.hessian} for $H$ at MAP
+            \item \textbf{Auto-differentiation}: No hand-derived equations needed!
+            \item \textbf{GPU acceleration}: Natural parallelization
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Comparison to Previous Work}
+        \textbf{Hadzhyiska et al. (2023)} - Stage IV weak lensing with LAO:
+        \begin{itemize}
+            \item Hand-derived Hessians and gradients
+            \item Limited to specific likelihood forms
+            \item Required significant mathematical effort
+        \end{itemize}
+
+        \vspace{5pt}
+
+        \textbf{Our approach with JAX}:
+        \begin{itemize}
+            \item \greentext{Automatic} Hessians - no derivation needed
+            \item \greentext{General} - works for any differentiable likelihood
+            \item \greentext{Fast} - GPU-native computation
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Key Tricks for Success}
+    \begin{block}{1. Whitening}
+        Transform parameter space using prior covariance:
+        \begin{itemize}
+            \item Original space: poorly conditioned, $\kappa(H) \sim 10^6$
+            \item Whitened space: well-conditioned, nearly isotropic
+            \item Vastly improves optimizer convergence (6× fewer steps)
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{2. Warm-Starting}
+        \begin{itemize}
+            \item Nested sampling takes small steps in parameter space
+            \item Previous $\hat{\phi}$ is excellent initial guess for next optimization
+            \item Reduces optimization iterations from $\sim$20 to $\sim$5-6
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{3. Factorization for Hierarchical Problems}
+        \begin{itemize}
+            \item Per-object parameters are often independent
+            \item Can parallelize many small optimizations (e.g., 100 separate 2D problems)
+            \item Natural GPU parallelization
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\section{Validation: Does It Work?}
+
+\begin{frame}{Validation Strategy: Three Regimes}
+    \begin{enumerate}
+        \item \textbf{Hierarchical Model} (toy supernova data)
+        \begin{itemize}
+            \item Latent space is \textit{exactly} Gaussian
+            \item Can compare to analytic marginalization
+            \item \greentext{Gold standard test}
+        \end{itemize}
+
+        \vspace{5pt}
+
+        \item \textbf{Cosmological-Nuisance} (cosmic shear)
+        \begin{itemize}
+            \item Latent space is \textit{approximately} Gaussian
+            \item Can compare to full NS at fixed cosmology
+            \item \bluetext{Quantify approximation penalty}
+        \end{itemize}
+
+        \vspace{5pt}
+
+        \item \textbf{Field-Level} (initial conditions)
+        \begin{itemize}
+            \item Million-dimensional latent space
+            \item Computational challenges
+            \item \redtext{Frontier - in progress}
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Hierarchical Supernova Mock: Exact Validation}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \textbf{Setup:}
+        \begin{itemize}
+            \item 100 mock Type Ia supernovae
+            \item 2 params/SN: color, stretch
+            \item Gaussian measurement uncertainties
+            \item \textbf{207D total} (7 cosmology + 200 object)
+        \end{itemize}
+
+        \vspace{10pt}
+
+        \textbf{Test:}
+        \begin{itemize}
+            \item LAO: optimize 200 object params
+            \item NS over 7 cosmological params
+            \item Compare to analytic marginalization
+        \end{itemize}
+
+        \column{0.48\textwidth}
+        % Using w0wa_lcdm as placeholder - should be SN banana plot
+        \begin{center}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [$\Omega_m$ vs $w$ posterior]\\
+                \vspace{2cm}
+                Banana degeneracy\\
+                recovered perfectly
+            }}
+        \end{center}
+    \end{columns}
+
+    \vspace{10pt}
+
+    \begin{block}{Result}
+        \begin{itemize}
+            \item \greentext{Machine precision agreement} with analytic marginalization
+            \item \greentext{Banana degeneracy recovered} - non-Gaussianity in cosmology preserved!
+            \item Runtime: $\sim$20 minutes for 207D $\rightarrow$ 7D
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Recovering Non-Gaussianity in Parameters of Interest}
+    \begin{block}{Critical Test}
+        Does LAO (which assumes Gaussian nuisance) preserve non-Gaussian structure in cosmology?
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{center}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [Full 207D analytical]\\
+                \vspace{2cm}
+                Ground truth\\
+                banana
+            }}
+        \end{center}
 
         \column{0.48\textwidth}
         \begin{center}
-                \includegraphics[width=0.55\textwidth]{cmbscaling}
-        % \vspace{10pt}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [7D LAO result]\\
+                \vspace{2cm}
+                Perfect match\\
+                to ground truth
+            }}
         \end{center}
-  
     \end{columns}
-\end{frame}
 
+    \vspace{10pt}
 
-\section{Recent Results: GPU-NS for Cosmological Model Comparison (8 Months down to 2 Days)}
-
-\begin{frame}{CMB Analysis: Ideal GPU-NS Use Case}
-    \framesubtitle{300× speedup vs CPU PolyChord}
-    \begin{columns}
-        \column{0.48\textwidth}
+    \begin{block}{Key Insight}
         \begin{itemize}
-            \item \textbf{Problem}: 6-parameter $\Lambda$CDM analysis
-            \item \textbf{Likelihood}: Cosmic variance-limited CMB-TT
-            \item \textbf{Method}: JAX neural emulators + GPU-NS
-        \end{itemize}
-        % \vspace{10pt}
-
-        % \vspace{5pt}
-        \small 
-        Near-perfect vectorization up to $\sim 10^3$ parallel calls
-        \begin{itemize}
-                        \item \textbf{Result}: 12 seconds on single L4 GPU
-\end{itemize}
-        \column{0.48\textwidth}
-        \center
-        \vspace{-30pt}
-        \includegraphics[width=\textwidth]{Clplot2}
-        \vspace{5pt}
-
-        \begin{block}{}
-            \only<2>{\greentext{When likelihood vectorizes perfectly, GPU-NS gains maximum speedup.}}
-        \end{block}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{Cosmic Shear Analysis: High-Dimensional Challenge}
-    \framesubtitle{39-dimensional $\Lambda$CDM vs $w_0w_a$ comparison}
-    \begin{columns}[t]
-        \column{0.48\textwidth}
-        \begin{block}{$C^{\epsilon \epsilon}_{ij}(\ell)$}
-            \begin{itemize}
-                \item Angular shear power spectrum: $C^{\epsilon \epsilon}_{ij}(\ell)$
-                \item 10 tomographic redshift bins $(i,j)$
-                \item Signal = gravitational lensing + intrinsic alignments
-            \end{itemize}
-        \end{block}
-        \column{0.48\textwidth}
-        \begin{block}{Parameters}
-            \begin{itemize}
-                \item \textbf{7 cosmological}: $\Omega_b, \Omega_{\rm cdm}, h, n_s, A_s, w_0, w_a$
-                \item \textbf{2 baryonic feedback}: $c_{\rm min}, \eta_0$
-                \item \textbf{30 nuisance}: intrinsic alignment ($A_{\rm IA}$), photo-$z$ shifts ($D_z$), shear bias ($m$) per bin
-            \end{itemize}
-        \end{block}
-        \vspace{5pt}
-    \end{columns}
-    % \vspace{5pt}
-    \begin{block}{Likelihood}
-        \small
-        \begin{equation*}
-            C^{\epsilon \epsilon}_{i j} (\ell) = \int_0^{\chi_H} \frac{W_i (\chi)  W_j (\chi)}{\chi^2}  P_{\delta \delta} \left(k = \frac{\ell+1/2}{\chi}, z \right) d\chi
-        \end{equation*}
-        \vspace{-10pt}
-        \begin{itemize}
-            \item Matter power spectrum $P_{\delta\delta}(k,z)$  == Physics
-            \item Window functions $W(\chi)$ encode redshift distributions == Observations
-            \item Multivariate Gaussian in $C^{\epsilon \epsilon}_{ij}(\ell)$ 
+            \item Gaussian approximation in \textit{nuisance/object} space is fine
+            \item Non-Gaussianity in \textit{cosmology} space is fully preserved
+            \item This validates the core LAO principle!
         \end{itemize}
     \end{block}
 \end{frame}
 
-\begin{frame}{Piras et al. (2024): GPU-Accelerated HMC Analysis}
-    \framesubtitle{The future of cosmological likelihood-based inference (2405.12965)}
-    \vspace{-10pt}
-    \begin{columns}[t]
+\begin{frame}{Cosmic Shear: Fixed-Cosmology Validation}
+    \begin{columns}
         \column{0.48\textwidth}
-        \begin{block}{HMC + Decoupled Evidence}
-            \begin{itemize}
-                \item \textbf{Sampler}: NUTS (HMC)
-                \item 60 chains × 2000 samples each
-                \item Utilizes gradients for efficient exploration
-                \item \textbf{Evidence}: Normalizing flow trained on posterior
-                \item Uses \texttt{harmonic} package (Polanska et al. 2024)
-            \end{itemize}
-        \end{block}
-        \begin{block}{Implementation}
-            \begin{itemize}
-                \item Built on \texttt{JAX-cosmo} framework
-                \item CosmoPower-JAX emulators
-                \item NumPyro for HMC sampling
-            \end{itemize}
-        \end{block}
+        \textbf{Setup:}
+        \begin{itemize}
+            \item 37D cosmic shear (7 cosmo + 30 nuisance)
+            \item Nuisance: photo-z, shear bias, IA
+            \item Approximately Gaussian posteriors
+        \end{itemize}
+
+        \vspace{5pt}
+
+        \textbf{Test:}
+        \begin{itemize}
+            \item Fix cosmology at $\theta_0$
+            \item Run full 30D NS $\Rightarrow$ true $\mathcal{Z}(\theta_0)$
+            \item Compute LAO $\Rightarrow$ LAO $\mathcal{Z}(\theta_0)$
+            \item Compare difference
+        \end{itemize}
 
         \column{0.48\textwidth}
-        \begin{block}{Results: Same 39D Cosmic Shear}
-            \begin{itemize}
-                \item \textbf{Time}: 2 days on 12 A100 GPUs
-                \item \textbf{Total}: 576 GPU-hours
-                \item \textbf{Evidence}: $\log B_{01} = 1.53 \pm 0.07$
-                \item Also Explored a 3-survey joint 3x2pt analysis (159D)
-            \end{itemize}
-        \end{block}
-        \vspace{5pt}
-        \begin{block}{Key Innovation}
-            \begin{itemize}
-                \item Showed GPU acceleration works for cosmology
-                \item Demonstrated emulators + GPU sampling
-                \item \redtext{Question: Can nested sampling compete?}
-            \end{itemize}
-        \end{block}
+        \includegraphics[width=\textwidth]{fullposterior}
+        \small\textit{Nuisance are Gaussian...but not perfectly}
     \end{columns}
+
+    \vspace{10pt}
+
+    \begin{block}{Result}
+        \begin{itemize}
+            \item LAO likelihood $\sim$\redtext{2-3 log-units lower} than true marginalization
+            \item Over 30D: $\sim 0.1$ log-evidence penalty per dimension
+            \item \bluetext{This is a feature, not a bug!}
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{The 2-3 Log-Likelihood Difference: Feature, Not Bug}
+    \begin{block}{What We Observe}
+        LAO gives slightly lower evidence than true marginalization
+    \end{block}
+
     \vspace{5pt}
-    \begin{center}
-        \small\textit{This work validates our GPU-NS results and provides direct comparison}
-    \end{center}
+
+    \begin{block}{Physical Interpretation}
+        \begin{itemize}
+            \item LAO constrains nuisance to be Gaussian
+            \item True posteriors have small non-Gaussian features
+            \item Model with more constraints = slightly worse fit = lower evidence
+            \item \greentext{This is correct Bayesian behavior!}
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Why This is Acceptable}
+        \begin{itemize}
+            \item Penalty is \textbf{predictable}: $\sim 0.1$ per dimension
+            \item Penalty is \textbf{testable}: Compare at fixed cosmology
+            \item \textbf{Model comparison}: If penalty is similar for $\Lambda$CDM and $w_0w_a$, it cancels in Bayes factor!
+            \item \bluetext{Explicit assumption beats hidden systematics}
+        \end{itemize}
+    \end{block}
 \end{frame}
 
-\definecolor{highlightB2}{RGB}{209, 128, 15}   % oragne
-\definecolor{highlightB}{RGB}{255, 196, 115} % oragne
-\definecolor{highlightA}{RGB}{173, 216, 230} % Light Blue
-\definecolor{highlightA2}{RGB}{47, 101, 194} % Light Blue
-\definecolor{highlightC}{RGB}{255, 182, 193} % Light Pink
-\definecolor{highlightC2}{RGB}{250, 142, 159} % Light Pink
-\definecolor{highlightD}{RGB}{144, 238, 144} % Light Green
-
-\begin{frame}{Results of 2509.13307}
-
-\begin{table}[ht]
-\setlength{\tabcolsep}{4pt}
-\label{tab:results} 
-\vskip 0.1in
-\begin{center}
-\begin{small}
-\begin{tabular}{llcccc}
-\toprule
-Model  & Method  & $\bm{\log B_{01}}$ & Wall Clock & Hardware & \textbf{GPU-Hours}  \\ 
-\midrule
- CMB &  GPU-NS & -& \alt<2>{\cellcolor{highlightA}}{}12 seconds  & 1 L4 & \alt<2>{\cellcolor{highlightA}}{}0.003 \\
- &  HMC + \texttt{harmonic} & -& \alt<2>{\cellcolor{highlightA}}{}2 minutes  & 1 L4  & \alt<2>{\cellcolor{highlightA}}{}0.03\\
-\midrule
- Shear &   GPU-NS &  $ 2.60 \pm 0.47$& \alt<1>{\cellcolor{highlightC2}}{} 2 Days  & 1 A100 & \alt<4>{\cellcolor{highlightC}}{}48 \\
-\alt<3>{\cellcolor{highlightB}}{} &  \alt<3>{\cellcolor{highlightB}}{}HMC + \texttt{harmonic} & \alt<3>{\cellcolor{highlightB}}{}$2.20 \pm 0.34 $ & \alt<3>{\cellcolor{highlightB}}{}10 Hours & \alt<3>{\cellcolor{highlightB}}{}1 A100 & \alt<3>{\cellcolor{highlightB}}{}\alt<4>{\cellcolor{highlightC2}}{}10  \\
-\midrule
-Shear (I)  & GPU-NS &  $2.74 \pm 0.44$ & 11 hours  & 1 A100 & \alt<4>{\cellcolor{highlightC}}{}11 \\
- &  HMC + \texttt{harmonic} &  $2.62 \pm 0.55 $ & 6 Hours & 1 A100 & \alt<4>{\cellcolor{highlightC2}}{} 6  \\ \midrule
-Shear (*)   &  \texttt{polychord} + \texttt{CAMB} & $0.78 \pm 0.79$& \alt<1>{\cellcolor{highlightC2}}{}8 Months  & 48 CPUs & - \\
- \alt<3>{\cellcolor{highlightB}}{}    & \alt<3>{\cellcolor{highlightB}}{}  HMC + \texttt{harmonic} & \alt<3>{\cellcolor{highlightB}}{}$1.53 \pm 0.07$ & \alt<3>{\cellcolor{highlightB}}{} \alt<3>{\cellcolor{highlightB}}{}2 Days &\alt<3>{\cellcolor{highlightB}}{}12 A100s & \alt<3>{\cellcolor{highlightB}}{} 576\\
-
-
-\bottomrule
-\end{tabular}
-\end{small}
-\begin{tiny}
-\caption*{(I) denotes interpolated likelihoods, and (*) denotes Piras (2024) likelihood/times.}
-\end{tiny}
-\end{center}
-\end{table}
-
-% --- CHANGING TEXT SECTION (this part was likely already working) ---
-\begin{overlayarea}{\textwidth}{3.5cm}
-
-\only<2>{
-\textcolor{highlightA2}{\textbf{Vectorised Likelihoods}:} In the case that the likelihood function can be perfectly vectorised (CMB), GPU-NS achieves huge speed-up, even over HMC. Not high enough dimension for HMC to out-scale due to gradient usepackage
-}
-
-\only<3>{
-\textcolor{highlightB2}{\textbf{Shear Versus Shear (*)}:} With identical HMC (numpyro) implementations, this comparison shows the speed-up acheived by being JAX-native rather than just JAX-compatible. 
-}
-\only<4>{
-    \vspace{-20pt}
-
-\begin{columns}
-
-    \column{0.7\textwidth}
-    \small
-\textcolor{highlightC2}{\textbf{Interpolation}:} The likelihood is so large that the GPU is unable to vectorise (compute-bound). Evaluating the matter power spectrum at fewer z-values and interpolating makes the execution time curve flatter, an advantage for both methods (but seemingly more for NS). \\
-% include small graphic to the right of the text
-    \column{0.3\textwidth}
-\includegraphics[width=\textwidth]{shearscaling.pdf}
-\end{columns}
-}
-
-\end{overlayarea}
-
-\end{frame}
-
-\begin{frame}{Cosmic Shear Results: Model Comparison}
-    \only<1>{%
+\begin{frame}{Optimization Convergence: It Really Works}
     \begin{columns}
-        \column{0.6\textwidth}
-        \includegraphics[width=\textwidth]{w0wa_lcdm}
-        \vspace{5pt}
         \column{0.48\textwidth}
-        % Only show fullposterior on overlay 2 and above
-        
+        \textbf{Why optimization is fast:}
         \begin{itemize}
-            \item Perfect agreement with HMC posteriors (both ours and Piras (2024)
-            \item $w_0w_a$ = (-1,0) correctly recovered from mock data
-            \item GPU-NS achieves 2.6 ± 0.5 log-evidence in favour of $\Lambda$CDM
-            \item $e^{2.6} \approx 13:1$ odds in favour of $\Lambda$CDM
-            \item ** Data is Un-noised
+            \item Gaussian posteriors $\Rightarrow$ quadratic in log-space
+            \item Whitening $\Rightarrow$ well-conditioned
+            \item Warm-starting $\Rightarrow$ excellent initial guess
+            \item L-BFGS $\Rightarrow$ designed for quadratics
         \end{itemize}
-        }
+
+        \vspace{10pt}
+
+        \textbf{Typical performance:}
+        \begin{itemize}
+            \item 5-6 L-BFGS iterations
+            \item Each: 1 gradient + 1 function eval
+            \item Adds $\sim$5-10× per likelihood call
+            \item \greentext{But eliminates $d^3$ samples!}
+        \end{itemize}
+
+        \column{0.48\textwidth}
+        \begin{center}
+            \fbox{\parbox{0.9\textwidth}{\centering
+                [Convergence plot]\\
+                \vspace{2.5cm}
+                Show optimization\\
+                convergence over iterations
+            }}
+        \end{center}
     \end{columns}
-    % Overlay the fullposterior plot in the center on overlay 2
-    \only<2>{
-        \center
-        \includegraphics[width=0.74\textwidth]{fullposterior}
-    }
-\end{frame}
 
-
-\begin{frame}{Next Target and Dimensional Problems}
-     \begin{block}{3 by 3x2pt Analysis}
-        \begin{itemize}
-            \item Piras (2024) also looks at a 3 survey joint analysis: 159 dimensions
-            \item Now each survey also looks at galaxy clustering and galaxy-galaxy lensing ($T_\mathcal{L}$ thankfully unchanged)
-            \item 7 cosmological + 2 baryonic + 3 sets of 50 nuisance parameters
-        \end{itemize}
-    \end{block}
-    
-    \begin{block}{Challenge}
-        Nested Sampling scales cubically with dimension $d$:
-        \begin{equation*}
-            T_\text{NS} \propto T_\mathcal{L} \times d^3  \only<2>{\hskip 1cm ( \div \text{parallelization} )}
-        \end{equation*}
-        \redtext{With $T_\mathcal{L}$ unchanged, NS would take 250 GPU-days ($\mathcal{O}$(£1000))}
-    \end{block}
-
-    % \begin{block}{Solutions}
-    %     \begin{itemize}
-    %         \item Traditional: More compute (parallelization, better hardware). Nothing else can be reduced.
-    %         \item \textbf{Observation}: If that triangle plot was so ridiculous, does that motivate not sampling all nuisance parameters?
-    %         \only<3>{\item \textbf{Answer}: Yes, if we can marginalize them out analytically.}
-    %     \end{itemize}
-    % \end{block}  
-\end{frame}
-\section{Next Steps}
-
-\begin{frame}{Laplace-Approximation Optimisation}
-    \begin{block}{Key Idea: Marginalize Nuisance Parameters}
-        \begin{itemize}
-            \item Many nuisance parameters (e.g. photo-z shifts, shear biases) are \textbf{uninteresting} but \textbf{necessary}
-            \item Laplace approximation: Gaussian Assumption around the maximum a posteriori (MAP) allows analytic marginalisation
-        \end{itemize}
-    \end{block}
-    \begin{block}{LAO algorithm}
-        \begin{columns}
-            \column{0.65\textwidth}
-            \begin{itemize}
-                \item Draw sample cosmological parameters ($\theta$)
-                \item At this fixed $\theta$, optimize nuisance parameters ($\phi$) to get MAP (using a gradient based optimizer)
-                \item Get auto-diff Hessian at MAP to get covariance of Gaussian approximation
-                \item $\mathcal{L}(d|\theta) \approx \mathcal{L}(d|\theta, \phi_{\text{MAP}}) \div \det (2 \pi H_\text{MAP})^{1/2}$
-            \end{itemize}
-            \column{0.33\textwidth}
-            \begin{center}
-                \vspace{-10pt}
-                \includegraphics[width=0.8\textwidth]{w0wa_lcdm}
-            \end{center}
-        \end{columns}
-    \end{block}
     \vspace{10pt}
+
     \begin{center}
-        \bluetext{\textbf{Result}: Reduce 159D problem to 11D problem for NS}
+        \bluetext{Net speedup: $\sim$1000-2000× for 157D $\rightarrow$ 7D}
     \end{center}
 \end{frame}
 
-\begin{frame}{LAO is not new!}
-    \begin{block}{Hadzhyiska et al. 2023}
+\begin{frame}{Visual Validation: The Triangle Plot Argument}
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{fullposterior}
+    \end{center}
+
+    \vspace{-5pt}
+
+    \begin{columns}
+        \column{0.48\textwidth}
+        \textbf{What we see:}
         \begin{itemize}
-            \item Stage IV weak lensing analysis (identical parameter set)
-            \item Used LAO for nuisance parameter optimization
-            \item Hand-Derived Hessians/Grads
+            \item Top-left: interesting cosmology
+            \item Rest: boring Gaussians
+            \item Clear visual separation
+        \end{itemize}
+
+        \column{0.48\textwidth}
+        \textbf{What we do:}
+        \begin{itemize}
+            \item NS: Top-left only (7D)
+            \item Optimize: Everything else (30D)
+            \item \greentext{Focus effort where it matters!}
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\section{Field-Level Applications}
+
+\begin{frame}{Connecting to Oleg's Field-Level Work}
+    \framesubtitle{Savchenko et al. (2502.03139): Gaussian Neural Posterior Estimation}
+
+    \begin{block}{What Oleg Learns from Simulations}
+        Model posterior as Gaussian: $p(z|x,\theta) \approx \mathcal{N}(\mu(x|\theta), Q^{-1}(x|\theta))$
+        \begin{itemize}
+            \item $\mu(x|\theta)$ - Mean estimator (U-Net) $\approx$ MAP estimate
+            \item $Q(x|\theta)$ - Precision matrix (structured parameterization)
+            \item Trained on simulation suite (Quijote, etc.)
         \end{itemize}
     \end{block}
-    \begin{block}{High Dimensional Analysis \only<2>{: Hierarchical Models}}
 
-     \only<1>{
-                \begin{table}[h]
-                    \centering
-                    \begin{tabular}{l| c c c }
-                        \toprule
-                        \textbf{\# Parameters} & \textbf{Optimisation} & \textbf{Posteriors} & \textbf{Evidences} \\
-                        \midrule
-                        $10^7$ & All Params & -- & -- \\
-                        $10^4$ & -- & All Params & -- \\
-                        $10^1$ & -- & -- & All Params  \\
-                        \midrule
-                        Current LAO & Nuisance & Cosmology & -- \\
-                        Our proposal& Nuisance & -- & Cosmology \\
-                        \bottomrule
-                    \end{tabular}
-                \end{table}
-        }
-        \only<2>{
-                \begin{table}[h]
-                    \centering
-                    \begin{tabular}{l| c c c }
-                        \toprule
-                        \textbf{\# Parameters} & \textbf{Optimisation} & \textbf{Posteriors} & \textbf{Evidences} \\
-                        \midrule
-                        $10^7$ & All Params & -- & -- \\
-                        $10^4$ & -- & All Params & -- \\
-                        $10^1$ & -- & -- & All Params  \\
-                        \midrule
-                        Current LAO & Object & Population & -- \\
-                        Our proposal& Object & -- & Population \\
-                        \bottomrule
-                    \end{tabular}
-                \end{table}
-    }
-    \vspace{10pt}
-    
-\end{block}
-\begin{center}
-    \blacktext{\textbf{Key Insight}: In only 10s of dimensions, Nested Sampling becomes feasible again!}
-\end{center}
+    \vspace{5pt}
 
-\end{frame}
-
-\begin{frame}{Summary}
-    \begin{block}{}
+    \begin{block}{What LAO Needs}
         \begin{itemize}
-            \item Evidences are valuable but costly
-            \item GPU-accelerated nested sampling enables fast, scalable Bayesian model comparison
-            \item More parallelising means even more gains for NS.
-            \item Come and ask me about JAX pipelines
+            \item $\hat{z}(\theta)$ - MAP estimate $\rightarrow$ via optimization
+            \item $\log\det(H)$ - Log determinant of Hessian $\rightarrow$ via auto-diff or structure
         \end{itemize}
-    \end{block}    
-        \begin{block}{The Goal}
-            \begin{center}
-                \bluetext{\textbf{Make rigorous model comparison routine for next-generation surveys}}
-            \end{center}
-        \end{block}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Key Connection}
+        \textbf{Same quantities, different approaches!}
+        \begin{itemize}
+            \item Oleg: \textit{Learns} from data (SBI approach)
+            \item LAO: \textit{Computes} from gradients (auto-diff approach)
+        \end{itemize}
+    \end{block}
 \end{frame}
 
-% Acknowledgments slide
+\begin{frame}{Structured Precision Matrices: Never Write It Explicitly}
+    \begin{block}{The Problem}
+        Cannot form or store 2M × 2M Hessian matrix:
+        \begin{itemize}
+            \item $N^2 = 4 \times 10^{12}$ elements $\approx$ 30 TB
+            \item Computing $\log\det(H)$ seems impossible
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Oleg's Solution: Structured Factorization}
+        Parameterize $Q$ (or $H$) as:
+        \begin{equation*}
+            Q = R_1 \cdot \mathcal{F} \cdot D \cdot \mathcal{F}^{-1} \cdot R_2
+        \end{equation*}
+        \begin{itemize}
+            \item $D$: Diagonal in \textbf{Fourier space} (captures mode decoupling)
+            \item $R_1, R_2$: Diagonal in \textbf{real space} (captures nonlinear coupling)
+            \item $\mathcal{F}$: Fast Fourier Transform (FFT)
+            \item \greentext{Total params: $3N$ instead of $N^2$!} (6M vs $4 \times 10^{12}$)
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Physical Motivation}
+        \begin{itemize}
+            \item Linear theory: Fourier modes decouple $\Rightarrow$ $D$ diagonal
+            \item Gravity is local: real-space coupling $\Rightarrow$ $R$ diagonal
+            \item Never form $Q$ explicitly, only compute $Q \cdot v$ (matrix-vector products)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Computational Tricks: Chebyshev \& Hutchinson}
+    \begin{block}{Challenge: Computing $\log\det(Q)$ for Million-D Matrix}
+        \begin{itemize}
+            \item Need normalization constant for evidence
+            \item Cannot compute eigenvalues of 2M × 2M matrix
+            \item \redtext{How do we get $\log\det(Q)$?}
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Trick 1: Hutchinson's Stochastic Trace Estimator}
+        \begin{equation*}
+            \text{tr}(M) = \mathbb{E}[v^T M v] \text{ for } v \sim \mathcal{N}(0, I)
+        \end{equation*}
+        \begin{itemize}
+            \item Unbiased estimator using random vectors
+            \item Only requires $M \cdot v$ products (not explicit $M$!)
+            \item Variance decreases as $1/\sqrt{k}$ for $k$ samples
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Trick 2: Chebyshev Polynomial Expansion}
+        \begin{equation*}
+            \log\det(Q) = \text{tr}(\log Q) \approx \sum_{k} c_k \text{tr}(T_k(\tilde{Q}))
+        \end{equation*}
+        \begin{itemize}
+            \item More stable than Taylor expansion
+            \item Combined with Hutchinson for trace estimation
+            \item Used for validation and computing normalization constant
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Computational Tricks: Conjugate Gradient}
+    \begin{block}{Challenge: Computing Gradients of $\log\det(Q)$}
+        Need: $\nabla \log\det(Q) = \text{tr}(Q^{-1} \nabla Q)$
+        \begin{itemize}
+            \item Requires $Q^{-1} \cdot v$ or solving $Qx = v$
+            \item Cannot invert 2M × 2M matrix!
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Solution: Conjugate Gradient Method}
+        \begin{itemize}
+            \item Iteratively solve $Qx = v$ without forming $Q^{-1}$
+            \item Only requires $Q \cdot v$ operations (cheap with factorization!)
+            \item Oleg: "Works better and faster than Chebyshev for training"
+            \item Typically converges in 10-20 iterations
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Usage in Training}
+        Combined with Hutchinson estimator:
+        \begin{itemize}
+            \item Sample random vectors $v_1, \ldots, v_k$
+            \item Solve $Qx_i = v_i$ via conjugate gradient
+            \item Estimate $\text{tr}(Q^{-1} \nabla Q) \approx \frac{1}{k}\sum_i v_i^T Q^{-1} \nabla Q v_i$
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Diagonal in Fourier Space: Physical Justification}
+    \begin{block}{Why This Approximation Works}
+        \textbf{Linear perturbation theory:} Fourier modes evolve independently
+        \begin{equation*}
+            \delta(k, z) = T(k, z) \cdot \delta(k, z=\infty)
+        \end{equation*}
+        where $T(k,z)$ is the transfer function
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Implications for Hessian Structure}
+        \begin{itemize}
+            \item Prior $Q_p$ is \textit{exactly} diagonal in Fourier space
+            \item $Q_p = \text{diag}(1/P_{\text{linear}}(k))$ from power spectrum
+            \item Likelihood Hessian $H$ should be "close" to diagonal
+            \item Nonlinear effects cause off-diagonal coupling (captured by $R$ matrices)
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Practical Approximation for LAO}
+        \textbf{Simplest approach:} Assume $H$ diagonal in Fourier space
+        \begin{itemize}
+            \item Transform to Fourier: $z_k = \text{FFT}(z)$
+            \item $H$ diagonal: $H_{kk} = \frac{\partial^2(-\log p)}{\partial z_k^2}$
+            \item $\log\det(H) = \sum_k \log(H_{kk})$ - \greentext{trivial to compute!}
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Critical Difference: Oleg vs LAO}
+    \begin{block}{What Oleg Needs}
+        \begin{itemize}
+            \item \textbf{Mean estimator $\mu$}: Must evaluate explicitly for sampling
+            \item \textbf{Precision matrix $Q$}: Needs matrix structure for:
+            \begin{itemize}
+                \item Sampling via Langevin dynamics: $dz = Q(z - \mu) dt + \sqrt{2dt} dW$
+                \item Computing posterior samples
+                \item Uncertainty quantification at pixel level
+            \end{itemize}
+            \item Must work with matrix in \textit{some} form to generate field samples
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{What LAO Needs}
+        \begin{itemize}
+            \item \textbf{MAP estimate $\hat{z}$}: Get from optimization (L-BFGS)
+            \item \textbf{ONLY $\log\det(H)$}: Single scalar number!
+            \item \redtext{Never form $H$, never invert $H$, never sample from $H^{-1}$}
+            \item \greentext{Even more implicit than "never writing explicitly"}
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{center}
+        \bluetext{LAO is minimal: one number from 2M × 2M matrix!}
+    \end{center}
+\end{frame}
+
+\section{Discussion Points for Workshop}
+
+\begin{frame}{Open Question 1: Information Content}
+    \framesubtitle{Does field-level inference actually help?}
+
+    \begin{block}{The Debate}
+        \begin{itemize}
+            \item \textbf{Fabian Schmidt group}: "Posteriors 5× narrower with field-level"
+            \item \textbf{Marco Simonović et al.}: "Almost no improvement over summary statistics"
+            \item Depends heavily on forward model assumptions
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Implications for LAO}
+        \textbf{If field-level gives modest improvement:}
+        \begin{itemize}
+            \item LAO penalty ($\sim$2-3 log-evidence) might be acceptable trade-off
+            \item Making results \textit{feasible} is more important than perfect accuracy
+            \item Alternative is no model comparison at all!
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Question for Discussion}
+        \begin{itemize}
+            \item Can we quantify the information gain rigorously?
+            \item How does LAO penalty compare to gain from field-level?
+            \item Is there an optimal balance?
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Open Question 2: Diagonal vs Dense Hessian}
+    \begin{block}{The Approximations}
+        \textbf{Option 1: Diagonal in Fourier}
+        \begin{itemize}
+            \item \greentext{Pro}: Trivial $\log\det$ computation
+            \item \greentext{Pro}: Physically motivated (linear theory)
+            \item \redtext{Con}: Ignores nonlinear mode coupling
+        \end{itemize}
+
+        \vspace{5pt}
+
+        \textbf{Option 2: $R \cdot \mathcal{F} \cdot D \cdot \mathcal{F}^{-1} \cdot R$ Structure}
+        \begin{itemize}
+            \item \greentext{Pro}: Captures nonlinear coupling via $R$ matrices
+            \item \greentext{Pro}: Empirically validated by Oleg
+            \item \redtext{Con}: Requires Chebyshev + Hutchinson for $\log\det$
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Question for Discussion}
+        \begin{itemize}
+            \item How much does off-diagonal coupling matter for evidence?
+            \item Can we test diagonal approximation against Oleg's structure?
+            \item Is there a "sweet spot" of complexity?
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Open Question 3: Sequential vs Analytical}
+    \framesubtitle{Two paths to joint inference of $\theta$ and $z$}
+
+    \begin{block}{Approach 1: Sequential SBI (Oleg's Proposal)}
+        Factor: $p(\theta, z | x) = p(z | x, \theta) \cdot p(\theta | x)$
+        \begin{itemize}
+            \item Two separate networks (field network + cosmology network)
+            \item Train simultaneously using Dynamic SBI
+            \item Networks interact through evolving training set
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Approach 2: Analytical Marginalization (LAO)}
+        Marginalize: $p(x|\theta) = \int p(x|z,\theta) p(z|\theta) dz$
+        \begin{itemize}
+            \item Use Gaussian approximation to do integral analytically
+            \item Get $p(x|\theta)$ as likelihood for standard sampling
+            \item Avoid need to explicitly sample $z$
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Question for Discussion}
+        \begin{itemize}
+            \item Which is more sample-efficient? More robust?
+            \item Can we combine approaches (learned structure + refined optimization)?
+            \item Where does each approach have advantages?
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Integration Opportunities}
+    \begin{block}{Combining Learned and Auto-Diff Approaches}
+        \textbf{Hybrid strategy:}
+        \begin{enumerate}
+            \item Use Oleg's trained $Q$ structure as initial Hessian guess
+            \item Use for whitening/preconditioning
+            \item Refine with few L-BFGS steps at specific $\theta$
+            \item Get exact MAP and $\log\det(H)$ for that cosmology
+        \end{enumerate}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{block}{Practical Division of Labor}
+        \begin{itemize}
+            \item \textbf{Oleg's method}: Reconstruction (get samples of $z|x,\theta$)
+            \begin{itemize}
+                \item Fast amortized inference
+                \item Handles masks, noise naturally
+                \item Provides field samples for visualization
+            \end{itemize}
+            \item \textbf{LAO}: Evidence (get $p(x|\theta)$ for model comparison)
+            \begin{itemize}
+                \item Rigorous nested sampling
+                \item Robust error bars on evidences
+                \item No training required
+            \end{itemize}
+        \end{itemize}
+    \end{block}
+
+    \begin{center}
+        \greentext{Best of both worlds?}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Future Directions}
+    \begin{block}{Immediate Next Steps}
+        \begin{enumerate}
+            \item \textbf{Validate diagonal Fourier approximation}
+            \begin{itemize}
+                \item Test on 64³ problem (tractable full Hessian)
+                \item Compare: full vs diagonal vs structured
+            \end{itemize}
+
+            \item \textbf{Scale to 128³}
+            \begin{itemize}
+                \item Implement with structured Hessian tricks
+                \item Test optimization convergence at scale
+                \item Measure computational costs
+            \end{itemize}
+
+            \item \textbf{Compare to Oleg's results}
+            \begin{itemize}
+                \item Same simulations, different methods
+                \item Test hybrid approach
+                \item Quantify trade-offs
+            \end{itemize}
+        \end{enumerate}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{Long-Term Vision}
+        \begin{itemize}
+            \item True field-level model comparison with evidences
+            \item Application to real surveys (DESI, Euclid, Rubin)
+            \item Extension to other hierarchical problems (clusters, strong lensing)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\section{Summary}
+
+\begin{frame}{Summary: Making Ultra-High-D Feasible}
+    \begin{block}{The LAO Principle}
+        \begin{itemize}
+            \item Most parameters are boring and approximately Gaussian
+            \item Don't waste sampling effort - optimize and marginalize
+            \item Use JAX for automatic differentiation
+            \item Focus nested sampling on interesting non-Gaussian structure
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{What We've Shown}
+        \begin{itemize}
+            \item \greentext{Works perfectly} when latent space is Gaussian (hierarchical SN)
+            \item \bluetext{Small penalty} when approximately Gaussian (cosmic shear: 0.1 per dim)
+            \item \greentext{Preserves non-Gaussianity} in parameters of interest
+            \item \greentext{Computational tricks exist} for million-D problems (Oleg's work)
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{The Message}
+        \begin{center}
+            \Large\bluetext{\textbf{Explicit approximations beat impossible calculations}}\\
+            \large\greentext{LAO makes ultra-high-D model comparison feasible}
+        \end{center}
+    \end{block}
+\end{frame}
+
+% Thank you slide
 \begin{frame}[plain]
     \centering
     \vspace*{\fill}
-    
+
     {\Huge\bfseries Thank You!}
-    
-    
-    \vfill
-    
-    
+
+    \vspace{20pt}
+
+    {\large
+    Questions \& Discussion
+    }
+
+    \vspace{20pt}
+
+    {\small
+    Laplace Approximation + Field-Level Inference\\
+    = Ultra-high-D model comparison
+    }
+
     \vspace*{\fill}
 \end{frame}
 
-\begin{frame}{Prior Volume Effects: 2509.13220}
-    \begin{tikzpicture}[overlay,remember picture]
-        \node[anchor=north east,inner sep=0pt] at ([xshift=-0.3cm,yshift=-0.3cm]current page.north east) {
-            \includegraphics[height=1.2cm]{people/adam_ormondroyd.jpg}
-        };
-    \end{tikzpicture}
-    \includegraphics[width=\textwidth]{prior_volume1}
-    \includegraphics[width=\textwidth]{prior_volume2}
-
-\end{frame}
-
-\begin{frame}{Projection Effects}
-    \includegraphics[width=\textwidth]{projection}
-\end{frame}
-
-\begin{frame}{MUSE Plot (2112.09354)}
-    \includegraphics[width=\textwidth]{MUSE}
-
-\end{frame}
 \end{document}
