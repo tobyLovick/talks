@@ -1,0 +1,28 @@
+\documentclass[tikz,border=3mm]{standalone}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+\tikzstyle{param} = [rectangle, rounded corners, minimum width=2.5cm, minimum height=0.8cm, text centered, draw=black, fill=blue!20, font=\small]
+\tikzstyle{process} = [rectangle, minimum width=2.5cm, minimum height=0.8cm, text centered, draw=black, fill=orange!30, font=\small]
+\tikzstyle{output} = [rectangle, rounded corners, minimum width=2.5cm, minimum height=0.8cm, text centered, draw=black, fill=green!20, font=\small]
+\tikzstyle{arrow} = [-{Stealth[length=3mm]}, thick]
+
+\begin{document}
+\begin{tikzpicture}[node distance=2cm]
+
+% Nodes
+\node (cosmo) [param] {Cosmology\\$\boldsymbol{\theta}$\\(6 params)};
+\node (emulator) [process, right of=cosmo, xshift=2cm] {CosmoPower\\Emulator};
+\node (likelihood) [output, right of=emulator, xshift=2cm] {$\log P(\text{CMB}|\boldsymbol{\theta})$};
+
+% Arrows
+\draw [arrow] (cosmo) -- (emulator);
+\draw [arrow] (emulator) -- (likelihood);
+
+% Labels
+\node[above of=emulator, yshift=-1cm, font=\scriptsize\itshape, text=gray] {$\sim$1ms per evaluation};
+\node[above of=likelihood, yshift=-1cm, font=\scriptsize\bfseries, text=green!50!black] {Vectorizable!};
+
+\end{tikzpicture}
+\end{document}

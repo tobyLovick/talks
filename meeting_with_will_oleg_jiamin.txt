@@ -1,0 +1,868 @@
+Speaker 1  0:00  
+Question, because if we think l goes to 1000 or tri spectrum, it has to go to the 1000 to the fourth power, and we want to make all the combination. So this has been a bottleneck for a few months.
+
+Unknown Speaker  0:13  
+Okay, cool, but you made progress on that with emulators, or
+
+Speaker 1  0:16  
+that was a very interesting paper by Candice Smith where they did the factorization. That when they compute the Fisher rather, they compute, say, at the signal level, but they break it into the mode by mode, and they calculate the signal to noise ratio by mode. Therefore, instead of calculating this long array as a whole thing, you can calculate each of the mode and then do the assembling afterwards.
+
+Unknown Speaker  0:41  
+Cool things. Have you met before?
+
+Speaker 2  0:48  
+Trying to think, trying to think, What else will? It's confidence. Which would the latest one?
+
+Speaker 3  0:55  
+I think UK. That's right. How's your trip in cage going? Good. I did my master's degree here. Alrighty.
+
+Speaker 2  1:09  
+What will be a good thing to discuss? Do you think, hey, it's totally managed to locate coffee. Yes. Do you know where the coffee is?
+
+Unknown Speaker  1:21  
+Is it right if I transcribe the meeting,
+
+Speaker 2  1:28  
+okay, what? Why don't you kick off by telling us what kind of things you've been working on, particularly in field level?
+
+Speaker 3  1:37  
+Yeah, I can tell about my latest work, and I don't know, is it good to show a presentation?
+
+Speaker 2  1:41  
+Or you can, if you like, that's the easiest way to do that. So you can, if you link to this zoom address, then we'll put that on there. So is
+
+Speaker 2  2:18  
+it best to see ourselves in profile or
+
+Speaker 1  2:25  
+all maybe after a Talk, also has many questions, but they're not urgent. Yeah,
+
+Speaker 2  2:52  
+we don't do full talk, just basically the core ideas. Yeah, so how
+
+Unknown Speaker  3:04  
+should I leave? Somebody should mute?
+
+Unknown Speaker  3:10  
+Okay, left computer audio. Okay, speak as well.
+
+Speaker 3  3:14  
+Yeah, so I didn't work only on field level inference. I also worked on parameters, but one, most of my work focuses on field level inference for large scale structure. And when we say field level inference, I think people usually mean like two different things by this. One is just reconstructing tools like building maps of some field, and another is doing parameter inference through like field being treated as a latent variable. Yes. So so far, I've been mostly focusing on just reconstructing fields, like building maps from different data, and my latest work have been focused on extending results of that talk you heard from Miami about Gaussian neural posterior estimation, and
+
+Speaker 2  4:05  
+so these guys probably won't have
+
+Speaker 3  4:08  
+heard that talk. So yeah, but basically I extended
+
+Unknown Speaker  4:12  
+this German This is Toby.
+
+Speaker 3  4:18  
+But what I've been doing in the past year is that I've extended this work substantially and now like it is applicable to deal with systematic observational effects such as like masks and complicated noise structures. And so I will explain like, how the method works now. So basically, we want to reconstruct fields. And in order to make this problem feasible, we want to, like, use some prior knowledge about the field, because if you have some noise or some masked region, you can truly reconstruct the field without knowing some prior distribution over the field. And in cosmology, usually we do this by reconstructing initial conditions because we know that they had very simple properties. They were Gaussian random fields. So instead of reconstructing field at z equals zero, we can go to the high Redshift and reconstruct initial conditions and assume like a Gaussian prior for this field. Yeah. So the traditional way of doing this is HMC. I guess I won't go through this, but I mean,
+
+Speaker 2  5:26  
+so in terms of highlights, you're saying is that, because your methods don't have explicit likelihoods,
+
+Speaker 3  5:32  
+yeah, so we have explicit likelihood, but we assume, we just assume a parametric form, so we expand this likelihood, we do this Gaussian approximation. But we don't. We assume a parametric form, but parameters of this approximation, they are learned from data. Well, when people do HMCS, they usually explicitly assume, like, some explicit form of likelihood with some like noise level, even though you can also sample like the parameters. But parameters? Are they cosmological parameters? Of the parameters? No here. What I mean by parameters is the field values. So every pixel of your image you had 128 cube pixels. It's like a million pixels.
+
+Speaker 2  6:23  
+And by reconstruction, they often don't mean point estimates. They mean samples for distribution over those. So it's kind of, yeah, there's lots of things where you think, Well, you know, if this was a slot, if this was a slice in redshift, then you could get sort of the initial additions that, in principle, gave that redshift. But there's lots of other things where you do it all redshifts in principle, redshift in principle, and reconstruct the full posterior on initial conditions of all those things. Anyway you go, yes.
+
+Speaker 3  6:50  
+And main designer distribution is that you need to write down likelihood. You need your simulator to be differentiable, to calculate gradients of your likelihood. And then the like you run this chain, and the samples you get are correlated, and usually like if you try to do joint inference, like I talked to some people, like Fabian Schmidt, who do this in practice. And when you do like this joint inference of parameters and initial conditions, this correlation, it becomes like the main problem, because they have, like, very high correlation lengths, and you basically need to generate like, 1000 samples in order to get effectively, like one independent sample. So and here
+
+Speaker 1  7:32  
+the, sorry, the correlated sample. It means the correlation between the pixels, or it is like you have multiple realized or multiple observables, and these
+
+Speaker 2  7:42  
+observables is different again, so it's a third kind of correlation this setting. So you've got this picture of 2d so imagine, here's the 2d version. Now imagine that being 120, 8q D, that at some point you have to run some Hamiltonian Monte Carlo chain that sort of explores this space, and at that point you kind of you de correlate it from that point there. But if you have to do 1000 steps, that's what it means by that into this long correlation length. But it's different from the correlation in the parameters, or the correlation that might be x the correlation within the Monte Carlo chain of the Hamiltonian Montcalm. So of the Hamiltonian
+
+Unknown Speaker  8:24  
+poor sampling efficiency. Yeah,
+
+Unknown Speaker  8:28  
+I guess correlated sample. Yes, correlated sampling is probably
+
+Speaker 3  8:35  
+even though, I think it's fair to say that HMC is still like the best method we know
+
+Speaker 2  8:41  
+people trust. More importantly, if you want to do sampling in a million, millions of dimensions, explicitly, it's the only method that can do it. So it's not like it's the best, that there's only one, there's a question as to how hard the problem actually is.
+
+Speaker 3  8:58  
+But so what I've been working on during my PhD, is trying to do this field level inference using SBI. So instead of writing like explicit likelihoods, try to learn it from data. And I guess I also don't need to explain SBI, you can
+
+Speaker 2  9:19  
+probably assume that we know SBI, and you probably enough pilots.
+
+Speaker 4  9:24  
+So I just did this step with matrices, rather than exactly, yeah,
+
+Speaker 3  9:30  
+but basically we just have a simulator. We have some like density estimator, usually parameterized through a neural network, and then we just train the model from simulations to approximate like the posterior, the likelihood of the ratio, yeah, so the approach that we came up with is this approximation of the posterior, so we expand the posterior up to quadratic order in The inference parameter z. So here x is our observed field, like the final observed Galaxy field, and that is our initial conditions. And so we expand this log likelihood up to quadratic order in this parameter z. So
+
+Speaker 2  10:15  
+this in your language to be is effectively kind of lsbi, but they learn the matrices using some trainable
+
+Speaker 3  10:24  
+system, yeah. And so when you do this expansion, you see here that there are two trainable parts. There is this mean estimator, that head which depends on the observed field, and there is precision matrix, which tells you, like how wide your distribution is
+
+Speaker 2  10:43  
+to break it down, because there's obviously theta, l and x, take us through all
+
+Speaker 3  10:46  
+of those. Yeah, so x is our observed field. So when we see parentheses x, it means that this quantity depends on the observed field, x and theta, it means that this is some quantity which we will parameterize by some trainable parameters, which you will then optimize.
+
+Speaker 2  11:05  
+Those might be neural network parameters, or they might be parameters of some other thing that z here is
+
+Unknown Speaker  11:12  
+the the initial condition finish. So this Q is what
+
+Unknown Speaker  11:17  
+dimension this Q matrix,
+
+Speaker 3  11:19  
+so if you have a million pixel box, like 128 cubed, this means like a million by million matrix. And the question is, so the main complication here is, how do you deal with this? Like million by million matrices,
+
+Speaker 2  11:31  
+at the very least, they're parameterizing the precision rather than the covariance, because the precision, at least, you don't need to invert. Yes, yeah. I
+
+Speaker 3  11:43  
+so we have two trainable parts, mu and Q, and the question is, how do we parameterize them, and then how do we train it? And then how do we sample from it? Okay, so these are, like these three main questions,
+
+Speaker 2  11:55  
+and that archive ever just for the record, is 250, 2.031, point 03139, archive paper.
+
+Speaker 3  12:05  
+Yeah, this is the previous work. Is that by Naomi? Or is that? No, it's my I was the first author. So this was work led by me, and currently I'm also finishing a new paper where we extended these results, because in this old paper, we assume that this Q matrix is diagonal in Fourier space, and then things become much easier, because your prior and your likelihood are diagonal in the same basis. So this simplifies a lot of things, but in my new work, we don't assume this, and so it becomes much like more complicated, and that's what I will talk about here. Yeah, so this is how the pipeline looks like. Go back
+
+Unknown Speaker  12:49  
+to the expression, so
+
+Unknown Speaker  12:51  
+you've got log, P of
+
+Unknown Speaker  12:55  
+notation, x, cube, Z,
+
+Speaker 3  13:02  
+C of theta. Yeah. And this C of theta is obviously like normalization constant. And if we truncate this at this second order, this becomes a Gaussian and then we can express C of theta through it's like two pi to some power that determinant of Q,
+
+Speaker 2  13:21  
+it's normalization X. I suspect X, yes, because the Yeah, the likelihood here is a likelihood X, yeah. So can you get c of theta? Yeah?
+
+Speaker 4  13:38  
+Q is the precision matrix of the log likelihood.
+
+Speaker 3  13:50  
+So this is our likelihood, and then we also have the prior of the initial conditions, which is just a normal distribution with zero mean and some precision matrix, prior precision matrix. And this is determined through a linear power spectrum. I think, if I remember correctly, QP is one over power spectrum, like for a given Fourier mode.
+
+Speaker 3  14:28  
+So this is the likelihood, which depends on theta, and this is the prior. Then we go to the Bayes theorem. We multiply prior and likelihood, and maybe if you have a Gaussian prior and a Gaussian like field, then your posterior also comes out to the Gaussian. So when you write the posterior for initial conditions, even the unloads are field, it turns out that it is also a Gaussian with some mean, which it depends on x,
+
+Unknown Speaker  15:03  
+which would be some compression Z, Q, inverses and
+
+Speaker 3  15:05  
+yes, and posterior preserving matrix, which is given by some of prior and Yeah. And this mean is expressed through this event, through some combination of inverse I think if anyone correctly, just
+
+Speaker 2  15:31  
+multiply precisions by the various mean values, right? Yeah, it's like something is times q, Z, hat, that so
+
+Speaker 3  15:49  
+now we have the Gaussian posterior with the mean like this, and precision posterior precision matrix, which is given
+
+Speaker 1  15:58  
+by sum. And here you have the Gaussian as initial condition. So you want to generalize this to have known Gaussian PNG. Yes. How generalizable
+
+Speaker 3  16:12  
+is it? Then you would need to substitute this.
+
+Unknown Speaker  16:17  
+But I still don't buy that. You can get cf The dramatically.
+
+Unknown Speaker  16:20  
+It's just a Gaussian so you can just integrate, but put some basic feature thing,
+
+Speaker 3  16:26  
+you can get this for the posterior, because for the posterior, now, our variable is that, and you want to analyze it with respect to that?
+
+Speaker 2  16:34  
+Yeah, no, I agree, from posterior, but for the
+
+Unknown Speaker  16:38  
+likelihood, for the likelihood you cannot see, but that
+
+Speaker 2  16:41  
+C of theta is critical for goodness of fit, right? If you want to compare, do I need it to be diagonal or not, or things like that, or you want to compare different parameterizations that C of theta is important, I agree. For parameter estimation, it's fine, but they're not comparison. That
+
+Speaker 5  16:55  
+C of theta is very important, is it not the log data of no unfortunately, Q, l,
+
+Speaker 2  17:00  
+it looks like it needs to be normalized. Respect. X naught said,
+
+Speaker 4  17:11  
+Yes, we have to be Oh shit, yeah, sorry, we're Gaussian in theta, yeah, in the lab, I see All
+
+Speaker 3  17:22  
+right. Cool, yeah, yeah. So this is how the Python looks like. So we have some training data, and usually I work with schizote simulations, or in case, when I actually need to run to run simulations, I use this disco DJ simulator from developed by Oliver ham and his group. So we have this Gaussian approximation. And so the question is, how do we parameterize mean and precision? So the mean, the most natural thing to do is just like a unit architecture, because it's good with, like dealing with this kind of translational invariant data in the cubes, and for precision matrix, we parameterize it as a product of several terms. So you see here that in the middle there is this Fourier diagonal part. And this is motivated by the fact that at the linear level, like in preservations, our Fourier modes decouple and they evolve independently. So this captures like the linear level, but then at the nonlinear level, there is a coupling, coupling within modes, and so we multiply it by another matrices which are diagonal in real configuration space. So this is our parameterization of this precision matrix. There is a Fourier diagonal term, and then there is a real configuration space, diagonal matrix R, and then when you multiply it, it becomes like a dense matrix. When you multiply something in Fourier space and in real space, then it becomes like good.
+
+Speaker 2  18:59  
+Would you expect the Fourier mixing to be diagonal in real space. Is there any physical intuition? But I agree, there's a level which this would never work unless you make an approximation. And you can make a good argument that at early times, that things decouple. But we're, of course, interested in the late times. Is there an argument that says, Why? Why you would expect to be diagonal in real space?
+
+Speaker 3  19:22  
+I guess you can always just say that, like gravitational interactions are local in space, but I just found empirically that it works well, yeah, yeah. And then so our loss function is that we maximize the posterior distribution over this training set, and this results in this loss function. Then we train the model using this loss function, and then we implement sampling. Once the model is trained, the question is, how do you sample from a Gaussian which has like a million per million precision matrix? And this is also non trivial question, and we try several approaches, but currently what we use is sampling by Langevin dynamics is like a stochastic differential equation, which, if you run it for a long enough time, it convert it converges to a stationary distribution, which is adoption. But now I will also tell how do we train this model? Because so we have this loss function, but we need to estimate trace log of million by million matrix. Yeah. So this is our loss function. So this is our prior, which is diagonal inputier space. This is our likelihood, which we parameterize like this. Yeah. So then we do training, and we do training in two different ways, for for training and for validation, because for training, you don't actually need to know the loss function, but what you want is a gradient of loss function. And when you look at this second term, you can actually analytically take gradient of it, because gradient of a log is inverse of Q times gradient of q, and then we estimate this term. So first of all, you can estimate trace of a matrix using stochastic trace estimation, also called Hutchinson methods. It's just when you draw some random vectors and you take trace over this random samples from some distribution, like a Gaussian or Rademacher distribution, and then to estimate the inverse of Q, we use conjugate gradient. So conjugate gradient allows you to estimate matrix, vector products of inverse of a matrix without knowing it explicitly, and then for validation. So we would actually would like to also track how loss changes, in order to do to see how the training goes and to do learning rate scheduling and so on. So we actually want to also know not only the gradient of the loss function, but also the loss function itself. And to do this, we we apply a method which we found, like in some machine learning paper, which uses jobish polynomial expansion of this log Q. You can think of it as being similar to like Taylor expanded this, but because of some properties of jobish polynomials, this works much more efficiently and much much better, and it is much more stable. What is the T of theta? Yeah, T of theta is some matrix which is related to likelihood to the posterior precision matrix. It's just like a linear modification of Q. I think you divide it by the difference between the largest and the lowest eigenvalue of this matrix. So it's like a normalization, and then TK is choppy shape polynomials. So that's how you expand this. Now, in principle, you can also use this. You can also use this same troubleshooting expansion for training. But what I found is that this conjugate gradient method is just works better and also much faster. So this is how we do the training. And it's actually a bit surprising that it works at all, because like at every training step, you need to do, like this conjugate gradient for many steps, and it actually works quite fast, like usually training takes a few hours, yeah. And then once we did this training using this method, we we obtain samples from this Gaussian using this Langevin dynamics. So you just write this SD, like, stochastic differential equation, and then you run it like for enough time using like, just
+
+Unknown Speaker  23:53  
+do that. I mean, you've got, you've got Q, right?
+
+Speaker 4  23:58  
+Yeah, if you're already having to do like Cholesky of Q theory,
+
+Unknown Speaker  24:06  
+you train something, where you go,
+
+Speaker 4  24:10  
+is this? Is this one dimensional? Or is this a vector of size, like 120 8q
+
+Speaker 3  24:15  
+Yeah, this is a vector of size. I don't think doing like Cholesky of million by million dimension matrix.
+
+Unknown Speaker  24:24  
+Yeah, right, right. So how is this
+
+Unknown Speaker  24:28  
+evaluated? Yeah, for the prime it's
+
+Unknown Speaker  24:30  
+easily. Oh, that's right. Okay, that's fine,
+
+Speaker 3  24:38  
+yeah. So this is how results look like. So I apply this to several different methods. So here is, like the simplest case where we just our observation is like the full cube, and we just apply noise, some Gaussian noise, on top of it. So here on the left, you can see the true initial conditions and the true final observed field. And here is the two samples, and on the right is a map in variance. And because our matrix is depends on the observed field X, you can see that variance also depends on the observed field. So in the area where you see like huge over density, the variance also increases because it's harder to reconstruct field, like in a collapsed area.
+
+Speaker 3  25:27  
+And then another case that I applied this method to is the case when you have, like mask observation. So usually when we have Galaxy survey or any other survey in the sky, we always have some area which we don't see, which has a lot of dust, a lot of noise, which we have to, like, exclude from the elevation. So in this case, I apply this to this conical mask, so which, like, mimics some area of the sky which we observe, but then we want to try to reconstruct the whole field. And this is relevant for the case when you have, like, suffering several different probes, and you want to like cross correlate them, for example. But for example, one field can be like masked in this region, but you can you have observation from another field, but you still want to cross correlate them. So you want to like reconstruct the full field unmasked. And this is how this method performs here. So we generate different samples, and you see that when you average them to get the map estimation, that you are your only constraint inside the cone, and everything outside the cone is just a random sampling from the prior, and when you look at the variance, so here transparent means like high variance. So you see that, we see that outside of the cone we have like high variance, where we just get samples from the prior, and inside the cone observations are constrained. And so the way that I think of this is that the method that we developed here is like a non linear generalization of the Wiener filter, because a wiener filter allows you to, like the noise,
+
+Unknown Speaker  27:11  
+whether it comes from the cloud, you're trading some network,
+
+Speaker 3  27:14  
+yeah, yeah, yeah. So in a wiener filter, we have like Gaussian random field observation, Gaussian noise, and then it allows you to denoise it and also unmask it. But here we want to infer the field which is non linearly related to the like observed field. And so we implement this neural network
+
+Speaker 2  27:38  
+estimator for the mean. And so this is good, if I were to describe my understanding of this. This differs from Borg, because, whilst Borg has, in principle, a full, full forward model with differential sort of, you know, with differential simulations and things like that, this makes a simpler, Gaussian approximation at pixel level, and then learns the means and variances with a couple of simplifying assumptions about diagonality from the from qrtc relations in this instance, yeah, and the performance is similar. Is that right or Yeah?
+
+Speaker 3  28:16  
+So this is just animation of how it looks like. So when you when you look at these samples, you can see that they are constrained in this, like circular region, and outside of it, it's just like random. So
+
+Speaker 2  28:30  
+this paper, 250, 2.03139, that's your latest paper. This is the old rep. This is still the old reference. So where's the latest paper that includes the masking and things
+
+Speaker 3  28:44  
+like. It should come up later. I'll come up in the next two pieces.
+
+Speaker 1  28:48  
+And here, like the timing six hours on one GPU. And this is like running the full like a disco DJ or
+
+Speaker 3  28:57  
+no, it's like a fixed training set. So actually, these pictures are for quikote. So I just took 2000 kata simulations apply this to them,
+
+Speaker 1  29:09  
+and here applying this kind of a cone, like mask, that's really fast, yeah. I mean,
+
+Unknown Speaker  29:15  
+it's just some torch sensor, which you multiply every simulation is quite
+
+Speaker 2  29:21  
+fast. So in some different sense, you can say you're limited to the strength of the qod simulations, whereas, you know, but still, this performance, a in terms of speed and B in terms of recoveries, is, I think this is state of the art. And bulk people are quite upset, because my instinct here is that what they're doing couldn't work unless it was as simple as
+
+Speaker 6  29:47  
+this question about, like, combining surveys is there
+
+Speaker 5  29:55  
+is any information captured in this alphabet? Like, obviously you've whited it out. But if we know this stuff really well, does that give us
+
+Speaker 4  30:03  
+some like out, like, just outside of the mask, I guess we have some slight inference, or does it tell us anything about the larger field? It just, I'm just thinking in terms of, like, yes, you have a mask here and mask here. Are they, like, completely separate analyzes, or actually, are they
+
+Unknown Speaker  30:18  
+giving each other a little bit of
+
+Speaker 3  30:20  
+information? No. So information propagates like a few pixels away from the mask, and you can even see
+
+Unknown Speaker  30:27  
+it slightly here, yeah, okay, right,
+
+Unknown Speaker  30:32  
+but then it indicates very quickly, yeah, yeah. So I think you asked about the like, the
+
+Speaker 3  30:42  
+like, these samples? How do we check that these samples work well? And so what we do is we compare the summary statistics of these samples, like the power spectra, and cross collation these two answers. And for this case of a simple and noisy observation, we get agreement in the power spectrum up to like one, 2% level. And cross correlation is also very high, up to case of 0.1 0.2 I'm also currently working like so this is for 64 cubed box, but I'm also applying the message currently to 128, cubed box, which allows to get even further in resolution. And then when we apply a mask, obviously, because we lose a lot of information, then the spread becomes much wider in the power spectrum, because for this conical example, I mask out 75% of the pixels, so we only have like 25% observed of the box. And this is how the summary statistic,
+
+Speaker 1  31:49  
+when there's a huge difference in amplitude in the red and green,
+
+Speaker 3  31:55  
+you mean for this on the right hand side? Well, because map estimate, you can see that, like a lot of the region of the box is zero, right when you do map estimation, because, because map estimation is like a mean over many samples, and because in this region, you don't observe anything, it averages out to zero. And so you feel this like zero outside of the column,
+
+Speaker 1  32:21  
+yes, but I just wonder, like in this map approach, does the survey window function directly propagating to your estimation of power spectrum? Or how does it work? Because, like, usually when if we run a, say, power spectrum estimator on the simulation, and on the other hand, if we have a theory for the perturbation theory, then I know, like, how does the mask act on the density field, and finally enters the normalization of power spectrum, and that creates the amplitude difference. And here, like, how does
+
+Speaker 3  32:55  
+this? So here, what I mean by this is that I just computed the power spectrum of these fields without this mass propagation, I just take this box and I compute the power spectrum, and then I take samples and I compute the power spectrum for them.
+
+Speaker 4  33:16  
+Is the difference here? Almost, almost like dividing by F sky or something kind of similar, yeah, so yeah, maybe
+
+Speaker 3  33:23  
+it's not the most correct way to do this. Maybe you can do something more fancy using these methods. Yeah.
+
+Speaker 1  33:29  
+Because that is interesting is saying that actually the mask effect directly propagate at the field level. That also goes into math. And then if, for example, if we really want to correct for the mask, and then to do the inference, probably also need to, like, deconvoke with the survey window,
+
+Unknown Speaker  33:45  
+yeah, yeah, yeah.
+
+Speaker 3  33:52  
+But for this plot, it's literally just they can bounce back from all these boxes.
+
+Speaker 3  34:01  
+Yeah? So this is like the work that I recently finished and that I'm writing up right now. But what I'm like, my next project will be on trying to do this joint inference of initial conditions and the parameters.
+
+Speaker 2  34:14  
+And how well do you think your to do that Quijote or other series that you have? Yeah.
+
+Speaker 3  34:21  
+So there is a big debate currently in this community, and there are like, people who think that field level inference improves results by like ibex, like Falcon Schmidt groups, and there are people like Marco simonovich and others who think that you don't get almost any improvement. I think it's still like, not clear. So I think it depends a lot on your forward model. Because Fabian Schmidt and his group, they argue that their forward model is like much more advanced, and they include more effects, and the Princeton people that they assume like too high noise levels and stuff like this. Yeah. So I think this will be one of the main questions I will need to answer to compare field level inference with like usual, power spectrum inference. Yeah. But the question also is, how do you do this, using SBI, this joint inference, because now the problem becomes much more complicated, because you have this million pixels of initial conditions, and you also have like, a few cosmological parameters, yeah. And so this becomes very hard. How do you do, like, a joint inference of this few parameters, plus, like, a million pixels. And the way that I think about how to approach this right now is that.
+
+Unknown Speaker  35:47  
+So this is the kind of problem that we're generally interested in.
+
+Speaker 3  35:52  
+And, yeah, I will be very curious to hear, if you have any What's that reference there? 2510, yeah. So this is the recent paper, which came out from Christoph and his group. I don't know if you saw it. It's came out few weeks ago.
+
+Speaker 4  36:11  
+Which one was this is, oh, no, sorry, unless I plugged in wrong. This is James's dynamic. SVR,
+
+Speaker 3  36:16  
+yes. This is Falcon framework that they developed, which allows you to do sequential simulation based inference without any rounds, but like in one round, where your training set evolves during training, and you deprecate old samples and you substitute them with new samples from the Proposal distribution. And so what I plan to do next is to apply this Falcon rock framework for this field level inference. And but this becomes much fun and trivial than because in this paper that they put out, what they do is like the usual problems, where you have a few parameters, but the question is, how do you do sequential SBI for field level reconstruction, where you have a million pixels, because it's very non trivial to come up with, like a good proposal distribution for your samples, because you need to come up with some way of widening your distribution. So your proposal distribution usually is like a widened version of your likelihood and the question is, how do you widen this distribution in million dimensions? And the key problem here is this problem of accumulation of measure in a million dimensions. Because when you have a Gaussian distribution in a million dimension, it basically lives on the very thin shell.
+
+Speaker 2  37:43  
+Like, yeah, I mean, I agree. This is a, this is a phrase that gets said a lot because it makes it sound like you understand what we're doing, but nobody does. I think it's kind of, it's kind of a story that is enticing, but I don't think it's actually that helpful to think about these thin shells in any meaningful sense. I mean, obviously it is for the foundations implement of information theory and things like that. But I think all this when, when a Gaussian works so well here, I don't think the thin shell is the issue here. So for me, our kind of way of thinking about doing this on parameters would be to avoid, where possible, explicitly sampling the other things. And the C of theta there is critical. So if you extend this, the one where you have also cosmological parameters, which frustratingly we would use you to note with theta. So yeah, I'm probably going to change those features to phi's, because that's another where's the pen that wrote this down? So the cosmological version, this is
+
+Unknown Speaker  38:51  
+log, P, l5,
+
+Speaker 2  38:57  
+let's say x, z. Actually, what notation Do you usually use for so that's the that's there, yeah, and then you'd have c phi of x and theta, yeah, possibly x notation. Well, it's not distribution, but
+
+Unknown Speaker  39:25  
+minus a half, z minus,
+
+Unknown Speaker  39:37  
+yeah, do
+
+Speaker 2  39:54  
+that's that's the generalization to the Yes, And then you put on a prior on Z that's probably still normally distributed.
+
+Unknown Speaker  40:14  
+Yeah, yeah, and then a prior operator, that's your usual cosmological parameters,
+
+Speaker 2  40:33  
+and you have methods for estimating various bits and pieces of the posterior in Z, which will take minutes. So it's not it's not like it's not impossible to do this stuff. The training is expensive. Do you think it's possible to train these things from since?
+
+Unknown Speaker  41:00  
+Do you think we have QL phi of x given theta and,
+
+Speaker 2  41:08  
+sorry, Z hat phi of x. Presumably, at some level, you're going to trade something that depends on theta, right? Is that impossible to get or do you think that's, is that something you're currently working on?
+
+Speaker 3  41:25  
+Well, I tried that, which depends on Sita in the past, and it's not, I don't think that's hard, but there's a question would be, I think, what do you do with it? Yeah, it's The Cube.
+
+Unknown Speaker  41:37  
+Okay? And then
+
+Speaker 2  41:44  
+and at the moment, you don't think at all about C, because the feature dependence on C is critical to this right? That's the thing that actually drives, in this instance, the quality of the bit where I would see come from,
+
+Unknown Speaker  42:11  
+in principle, it's another thing like this, right? But depends
+
+Unknown Speaker  42:22  
+on depends on the data.
+
+Unknown Speaker  42:48  
+Yeah, but since C is just a number, you can just apply some ResNet type of summary, condense it to a single number in the
+
+Unknown Speaker  42:58  
+end, so anything you can get it out of the Sims. That's one missing. Go back to how you get during the Z, yeah. So we take, we're Taylor, expanding
+
+Unknown Speaker  43:11  
+in Z and
+
+Speaker 4  43:14  
+doing this whole thing given, given a cosmology, which we would then, would we need to sort of resample that, as in, are we? Are we? Are we trying to end up with p of z, given theta, and
+
+Speaker 2  43:27  
+then to get theta right? Principle, you can, you can get to log p, phi L, of X, given theta, by marginalized the outset, right, which will come out as C, pi, x, given,
+
+Unknown Speaker  43:46  
+minus something like a half Log, dead, two,
+
+Unknown Speaker  43:55  
+pi, yeah, okay, yeah.
+
+Unknown Speaker  44:01  
+Or something. Okay, cool,
+
+Speaker 2  44:05  
+actually, in reality, sorry, this wouldn't be QL. This would be Q What else this is, yeah,
+
+Speaker 2  44:19  
+yeah. And then this is the thing that you know. You could try doing some, either some explicit sampling methods, depending on how efficiently you can estimate this determined, or you could do some amazing optimization to kind of find a map estimate for this and then get another, because all this stuff is differentiable as well, right? So you could, in principle, estimate the derivatives of theta, five, 2d, but it hinges on a this, which is the thing that actually matters for getting theta, because the theta dependence of C here is the thing that drives that kind of bit, and whether or not that's possible, I suspect, with all the other kind of tricks that you were describing here, this is probably okay. There's some method, like this thing here where you're getting clever gradients or logs and chairship holding. There's there'll be some trick for getting that, I'm sure. So it's the C that that bothers me.
+
+Unknown Speaker  45:19  
+Take me through again, how you get z and Q, you
+
+Speaker 2  45:25  
+mean, how do they, yeah, just remind me, it's not needed to explain this. I've forgotten, yeah.
+
+Speaker 3  45:31  
+So that is just a unit output from your observed cube, x. You take your x, you pass it to unit, and you output another box, which gives you an estimate of that. And Q is this product of several matrices. So this matrix is not explicit, but it's like an operator. So it takes a field x, it multiplies it by this R does the Fourier transform, multiplies it by D, does inverse for here, and then again multiply the value, yeah, just diagonal parameters which we train, and they don't depend on x. They just like,
+
+Unknown Speaker  46:15  
+so d and r would have a
+
+Unknown Speaker  46:17  
+cosmological dependence
+
+Unknown Speaker  46:19  
+in this,
+
+Speaker 3  46:20  
+yeah. So if we make this Q matrix also depend on cosmology, we would need also to make this D and R cosmology
+
+Speaker 1  46:29  
+dependent. Is it important to make them cosmology dependent? Are you doing making them cosmology dependent?
+
+Unknown Speaker  46:37  
+Yeah, I think it is important
+
+Speaker 6  46:41  
+to do, to do this bottom line, I guess those cues would have to have the given
+
+Speaker 2  46:51  
+divide roughly the sketch I've given. There are certain things like you in the same way that the same trick given prior onset and likely on Z, you can get posterior Z. You can also get this thing here, which is p of x, either thing where you just marginalize alpha Z, you don't and Bayes theorem says it's that that minus that minus that. Basically, yeah,
+
+Unknown Speaker  47:27  
+so this is a standard trickle.
+
+Speaker 2  47:36  
+This is actually also quite far from from the other stuff within us, in field, evidence. Because, of course, the issue here is, because we go into the 128 cube regime, you have to do all kinds
+
+Unknown Speaker  47:46  
+of sort of fancy stuff, yeah?
+
+Speaker 4  47:48  
+Like, not really like this. What you're saying about, like, getting the choice stochastically,
+
+Speaker 2  47:52  
+because the other the other side of this is what we're discussing last week or earlier this week on Fridays with Richard,
+
+Speaker 7  48:00  
+yeah, which is so we also have a possible version of the ball version of this, which is that whenever you
+
+Speaker 2  48:05  
+have anything differentiable, right, you also have access to second derivatives at higher cost. But if you can convince yourself those second derivatives are sparse, and you don't need the whole hessian. There's a level of people where, where people would usually make a Gaussian approximation to do a Laplace sort of, sort of bit. You can just use the alternative stuff you've built already to do that. And nobody is doing that. They're all kind of either trying to go the whole explicit hog and sort of do that, or do something like what you guys are doing. So one of the cool things we're building is that Tony might want to demo at some point, if that's of interest. But this is different from this problem, which is separate. Again, I think, would you agree this is not by what you're solving.
+
+Speaker 4  48:53  
+This is actually more similar to the lsbi stuff. Yeah, it was, like a lot of others, reminding me. So here all of the in that final line, almost all the complexities contained within C about actually how x, how x actually varies with cosmology, which is why I'm trying to work out his insights. Can we
+
+Speaker 2  49:12  
+get that from something so you you had some intuition that if you had Sims that depended on x and theta, I mean, this is not that different from a Kaiser. From a chi square Salter, so there's probably some
+
+Speaker 4  49:27  
+so, I mean, on some level. So the claim is that field level versus better and gets better constraints. But on some level, if c, c phi of x, given theta, is the thing we need, I guess if we try and learn that directly, we're throwing away all of this field level usefulness.
+
+Speaker 2  49:44  
+There's terms, there's a goodness of its penalty for the complexity of your
+
+Unknown Speaker  49:51  
+I see the range of those things.
+
+Speaker 5  49:54  
+Okay, fine, yeah. So I guess you just need another neural network and
+
+Unknown Speaker  49:59  
+that learns. I actually hope it's normalized. I've
+
+Speaker 2  50:02  
+not processed this method well enough to have an intuition as how what the loss function like your network is, because it looks different from Z and Q again, and you're
+
+Speaker 4  50:11  
+always stuck on some sort of Latin Hypercube, and you're hoping that you have enough variety over theta and z to have captured C of x.
+
+Speaker 2  50:44  
+Um, how would you go about getting sick?
+
+Speaker 3  50:53  
+I mean, I haven't thought about see the way I was thinking approaching this problem is splitting up this joint distribution as a product of two terms. So one of them infers the initial conditions and the other infers the parameters, and you parameterize this as two separate networks. But then the question is, I don't think it's interesting to train these two different networks separately, because I saw one paper from one year ago where people did this. They have one network, they train it, and then they have another network, and they train it. But what I wanted to do was to do this sequential inference to this network. Of these networks will be trained simultaneously, and they will interact through this training set in this Falcon framework. And the reasoning here is that it's just much easier to parameterize like these two different networks, because one of them is responsible for low dimensional parameters and the other is responsible for high dimensional
+
+Speaker 2  51:58  
+initial conditions. Whereas this is a different route that tries to get the analytics to do the whole integration, learn theta. This is your likelihood in theta, and then from that theta do a few versions of that five minute calculation for a representative set of thetas. But of course, what's funny is that what most people are actually teaching is that triumph of positive Theta, right? The reconstruction is they go, that's another box, and it looks looks broadly. But even though yours are very clever with masking and things like that, which most people go, yeah, it's all well and good, but once it tells about the parameters.
+
+Unknown Speaker  52:41  
+So just to go, if
+
+Speaker 2  52:42  
+you add this a Bayesian optimization over that, or if it's it's not too bad you could just literally do a maximization of this. So obviously you'd have to be doing more of this each stage, which means it's a calculation. But still, you can imagine that being something in principle, you found a set of these values, particularly if you kind of knew what the maximum was. And because this is all differentiable, this is now our this is now the log L, you have access to the gravel log L, if you train these networks, yeah, and you have access to the Hessian. So just doing a maximization and taking the Hessian would do at this point, although your clever arguments about gradients of traces of things, I don't know if they apply as equal to these single processing
+
+Unknown Speaker  53:38  
+all right, yeah. But the question then it's
+
+Speaker 6  53:41  
+still called to get C, okay, C, so
+
+Speaker 2  53:48  
+take me through more slowly how You get Z and Q just get so that's fine,
+
+Speaker 3  54:02  
+yeah, we expand this, then the question is, just, how do we parameterize it through some flexible, trainable models? So because x is a box and this, that is also a box, it's natural to parameterize it as a unit, yeah?
+
+Speaker 2  54:20  
+So it's a unit, yeah, C would be box to scalar, yeah, right.
+
+Speaker 3  54:29  
+And Q is a million by million matrix. So we have to come up with some way of parameterizing, like such a high dimensional matrix, which will be able to capture like, the complex dynamics of this cosmological evolution. And we just combine it like as a product of like, Fourier terms and real terms, because when you mix something in Fourier space in real space, it allows you so
+
+Speaker 2  54:57  
+it's the box there that says, Learn precision matrix and apply unit what's the loss function here? For example, for z that goes from the Qj training data to getting something here. So it's this one, yeah.
+
+Speaker 3  55:17  
+So this is a loss function. And so we have the training set which has x and pairs of x and the initial conditions and the final conditions, right? So we pass final conditions to the unit. It processes it, and it outputs some estimator of the mean. Then we just subtract this that, and isn't it the same?
+
+Speaker 2  55:42  
+Right? The point is that for this, you can drop the term, right? Yeah. But here you can't, because it depends on theta, and you would get some constraint by just training the loss function. So that loss function, which is basically, it's something like this, where's the trace come from here? Sorry. How do you go from this, that loss function?
+
+Speaker 3  56:04  
+Because we go from likelihood to posterior, as I said,
+
+Unknown Speaker  56:07  
+right? But then this would have been
+
+Speaker 3  56:12  
+and the posterior is Gaussian, and we know how to normalize it, because the
+
+Unknown Speaker  56:15  
+posterior doesn't have that.
+
+Speaker 3  56:20  
+And this trace talk comes to just from normalization of the gumption is this.
+
+Unknown Speaker  56:35  
+So you have the good side, okay, Z
+
+Unknown Speaker  56:50  
+isn't marginalized out because we've trained Q here.
+
+Speaker 2  57:00  
+So you're saying you have so in this version, you have pairs of X and Z, yeah, yeah.
+
+Unknown Speaker  57:17  
+And here we would have X theta Z pairs represent. But
+
+Speaker 3  57:29  
+why can't you do the same trick of going from the likelihood to the posterior here? Because it's still the ocean
+
+Speaker 2  57:35  
+you can. The whole point is that this thing cancels so or does it? Does it? So you definitely can, because it's conditioned, you can go to, okay, so you can do the same trick where you get when you make that, that would give you a P of Zed, given x theta as before, and a p of x given theta, which is what we've written down here.
+
+Speaker 2  58:20  
+And that p of z given x, theta wouldn't have any C dependence in it. Yeah, but, but the thing that you want for a loss function is P of z, comma, theta, given x, you
+
+Unknown Speaker  58:44  
+which is right
+
+Speaker 2  58:54  
+way Here, that's true, but we don't have the internet and have
+
+Speaker 4  59:05  
+Yeah, I guess we never got in the case before we included theta. We never got p of x. I don't believe that would be the evidence, and that would rely Yeah, in the very top case, and that would rely on C because if we don't have p of x before we add theta, I don't imagine that we have p of x given theta, that makes sense. I
+
+Speaker 4  59:39  
+them, yeah, yeah, yeah, the same expression that we've written down. So the worry is because, because we don't get that out without
+
+Unknown Speaker  59:56  
+theta, then
+
+Speaker 4  59:58  
+without C that's the thing we'd actually want to sample. So the difference is above, we're getting the posterior of z, but what we need to do theta stuff is to have the evidence of Z, or the kind of marginalized set like here.
+
+Speaker 2  1:00:19  
+But the point is that there is no C here, because it cancels out in the posterior that forms the loss function. Why is the posterior the loss function here, and not the likelihood? What's the intuition there?
+
+Speaker 3  1:00:37  
+I mean, we have out because we are interested in the ending, the posterior, right, because we want to sample the initial conditions.
+
+Speaker 2  1:00:48  
+So I guess the way to frame, therefore, at the end the relation in this posterior P of z, comma, theta, given x, okay, so that's what our last function should be. So let's build that up. Happy we can get that that's basically the same problem we were solving before,
+
+Speaker 2  1:01:15  
+and it is true, as I've written before, that P of given the thing that we can solve conditionally that is possibly you
+
+Unknown Speaker  1:01:46  
+have p of x given theta there, p of theta, p of x probably doesn't
+
+Speaker 4  1:01:56  
+matter here, P of X might get rid of your loss function. Doesn't matter.
+
+Unknown Speaker  1:02:03  
+In. So although doesn't the
+
+Speaker 4  1:02:05  
+loss function happen at different x's, like, don't we put in Sims that have different x's in?
+
+Speaker 3  1:02:15  
+But what I was thinking to proceed is like to use this form, yeah. So what potential problems do you think so
+
+Speaker 2  1:02:23  
+you were going to go with this one? Yeah, when you write down that, yes, okay,
+
+Speaker 3  1:02:27  
+because here it's clear to me how to prioritize everything. Because here I can just take like, what you like, what people in simply do. When they take just a box, and then they apply some CNN summary, and then they predict the parameters, right? Okay. And here it's like basically the same work that I was showing before, because we are just inferring the initial conditions. But we also like put some cosmology dependence on top of this. And I tried in the past that my method also works like this. Gaussian approximation works well for latent hypercube calculated set which varies cosmology,
+
+Speaker 2  1:03:15  
+if you had that. See, I understand that in principle, there are ways to get this is the problem then solved? I guess it kind of is right, because you've got to posterior this, this way thing, but it makes sense if that doesn't
+
+Unknown Speaker  1:03:36  
+work, if isn't what you really
+
+Speaker 6  1:03:38  
+care about, p of theta, go. X, yeah. I bringing
+
+Unknown Speaker  1:03:43  
+that in from somewhere else,
+
+Speaker 5  1:03:47  
+how do the ICS tighten our bounds? That makes sense.
+
+Speaker 3  1:03:51  
+Yes, that's the question that I'm asking, and that's why I want to proceed with this sequential approach for because, as you said, if you use something like how to lighten hypercube, there is always a question like, Is this enough of a training set to constrain your observation? But if you do this sequentially, this would allow you to focus on the relevant region of the parameter space, and instead of just randomly sampling some dating hypercube, you would inform your network. Using your networks, you will deform
+
+Unknown Speaker  1:04:26  
+like which region of the parameter space to sample it. And so these two networks, they will interact through the training set.
+
+Speaker 3  1:04:38  
+And then this, then the question is, how do you come up with proposal distributions for this sequential training?
+
+Speaker 1  1:04:52  
+Maybe I have a slightly different question that. So if we want to look at this, so if our interest is in this data, so usually the zeta is just six seven parameters, but then the X is like a millions of dimensions. So to get to down to six or seven parameters, are these millions of parameters all important and like are there ways to at first extract, say, the most important information in this, say, entire field, and then to see what are kind of irreducible when it maps to the set of parameters. So imagine I, like, play around with one or two pixels, and then there's that going to change my theta. I guess that really is irrelevant,
+
+Speaker 3  1:05:43  
+and that is a big question in this field, because usually people do either like power spectrum by spectrum analysis, or you can do the whole field. And the question is whether there is any further, there is much more information in the whole field, and people like Fabian Schmidt, they say that you're in their test, your posteriors get five times like more narrow for the parameters.
+
+Speaker 1  1:06:14  
+So here, if you use, like, a neural network to do the compression, yeah, is there a way to say, quantify, say, that if we compress the field in this way, maybe do something like a lower dimension latent space, and that can give us an say equivalent, say, loss, less reconstruction of this theta field, as if I would take the million dimension. Yeah, yeah.
+
+Speaker 3  1:06:43  
+So the difference is that when you apply neural network, it's not a handcrafted summary statistic, but it also learns during training, and this, hypothetically should be like a better result than the people we
+
+Speaker 3  1:07:03  
+I mean, in machine learning, you always just experiment and see how it works. I don't think there is like an ad hoc way of predicting whether this would work.
+
+Unknown Speaker  1:07:29  
+You said you were also recently applying some resonance,
+
+Speaker 1  1:07:34  
+yeah, so it was actually very similar. The goal was actually very similar as what you wanted to achieve here. So when applying with or when playing around with this, and one of the things I was just curious is that, if not I just do the compression and then do the decompression, how, to what extent can I recover the input field and at the same time, like, what are the ingredients that I really have to keep in terms of this compression? Because, again, like thinking in the usual summary statistics picture, like power spectrum by spectrum in principle, can do any weighting of the density field and then build this super vector. But are we really going to gain much? I think the answer is definitely no, because there's a lot of correlation in many of these summary statistics. So then, in a sense, if our goal in the end is to do some arbitrary weight of the density field, then this is going to be reduced to some neural network type compression.
+
+Unknown Speaker  1:08:47  
+Does it matter that x varies?
+
+Speaker 4  1:08:53  
+I think it did in the original function. Because, because you're look, you're comparing the input, input Z and x's of your training set, and you're trying to learn the mapping from Z to X's
+
+Unknown Speaker  1:09:09  
+e of x is kind of is untied, yes,
+
+Unknown Speaker  1:09:15  
+yeah, yeah, all The
+
+Speaker 4  1:09:17  
+benefits. It's the x that corresponds to that Z
+
+Unknown Speaker  1:09:23  
+maybe like an input,
+
+Speaker 2  1:09:36  
+output to multiply everything by p of x, and then just say the loss function is the joint,
+
+Speaker 4  1:09:44  
+yeah, yeah. Then you're learning a joint distribution, and you need to do some more clever analytic marginalization.
+
+Unknown Speaker  1:09:51  
+So if you just multiply
+
+Unknown Speaker  1:09:53  
+both sides of the screen, but here next,
+
+Speaker 4  1:09:55  
+oh, yes, there's a lot you never really all you care about the loss function is that you're trying to minimize it. Yeah, okay, yeah, that's true. That's true.
+
+Speaker 2  1:10:03  
+Yeah, that's true. So, so yeah, I think that follows that you can say this is the thing that I need to, I need to think more carefully about. But if you can neglect this or forget this, then the loss function is the original loss function that we put in, plus this, and then that's the thing that you use to train C, which is just now a relatively simple network. So the only fiddly bit is getting that into loss function.
+
+Unknown Speaker  1:10:42  
+But that's what I already did.
+
+Speaker 4  1:10:44  
+So, but doing it a lots of different so I usually that sounds I think
+
+Speaker 2  1:10:50  
+that because now CF, phi has a lost spot, has a these dependence, just doing what you've done now, but adding a C of C, phi, x given theta to that and trigger that would give you an expression of this which, if nothing else, is a goodness of theta for x, given theta
+
+Speaker 3  1:11:13  
+and using it just as a neural network, which compresses the scalar, yeah,
+
+Unknown Speaker  1:11:16  
+and that scalar is a chi squared, like this case, it's minus chi squared. But
+
+Speaker 2  1:11:29  
+kind of make sense.
+
+Unknown Speaker  1:11:39  
+Shall I elevate a pitch earlier, yeah, corresponding ideas. Get your screen.
+
+Speaker 4  1:11:52  
+Yes, this is a core code Frankenstein presentation, my presentation in my paper, and said, Hey, how would I convince someone that I want to do? Lao, so we'll see. We'll see. Hopefully it has all the information I want. Okay, yeah, so the, I guess the difference
+
+Speaker 5  1:12:21  
+here is that I'm particularly interested in evidences, so I want to ask the sample, and it has this cubic scaling. I'm really going to tap to a different presentation has this cubic scaling because you you need to do it at high resolution to make sure you're getting everything. It's going to take longer to compress the prior, because your prior is more dimensional, and also to kind of draw good de correlated samples, you also need to take more steps. You end up with this kind of cubic scaling.
+
+Unknown Speaker  1:12:52  
+I can do 100 a
+
+Speaker 5  1:12:54  
+3070 sample with some GPU acceleration, but even just stepping up to a kind of a likelihood of the same cost, but just with many more nuisance parameters, is going to scale with, like, five cubically. And kind of I've shown this plot to quite a few people, and every time I do, people are like, Oh, that's ridiculous. This plot looks really stupid, you know. And there's just these 30 dimensions of just useless, wasted, uninteresting, Gaussians. And these are all nuisance parameters that we actually don't care about the value of. So the kind of claim is that when people want to do million dimensional or 10s of million dimensional analysis, they only optimize. You can kind of push HMC to the 10s and hundreds of 1000s, and you can really only nested sample in 10 dimensions what some people are doing is, or my claim is that we can use Jax, auto Hessians, or, in general, do a Laplace approximation to marginalize out the nuisance parameters. And then, because we're now in a lower dimensional space, we might as well get full evidence as soon as sampling. So the kind of the inference loop is, yeah, you draw, you know, you're sampling over theta at a given theta, you then optimize over all your nuisance parameters to find the MAB and get the Hessian on that MEP. So this isn't just a profile likelihood. This is actually a proper, proper marginalized likelihood. And people are already doing this, but they're doing this with like HMC. So they're doing, you know, posterior sampling over the interesting parameters and then optimizing out the nuisance parameters. And my claim is that if your dimensionality is low enough, why not push it to nested sampling. And what's really neat about this is this applies to hierarchical analysis as well. So we can do many, many low dimensional optimizations, and that way we can actually still nest and sample. And that's good because we have evidences and kind of can therefore study model comparison. What's really neat is it works. So this is actually been nested sampled. This is very much a mock problem, but it is kind of, I kind of did two seven dimensional nested sampling in that I nested, I nested sampled over seven dimensions of things, and then did a per object two dimensional optimization over its that that objects parameters. And so kind of, in the case that the latent space here is actually Gaussian, and in the case that latent space is actually Gaussian, it does really well to match what would be the analytic marginalization. And so this evidence value is correct up to up to the fact that it's a stochastic estimate has some plus minus on it. What's really nice is that the posteriors and the things we're interested in can be non Gaussian even though so we can, we can capture non gaussianity in the parameters of interest, even though, technically, this triangle plot has 200 dimensions of really boring Gaussian distributions, and then it also kind of works. So I haven't actually nested sampled this yet, but when doing this on a this is a cosmic shear likelihood. I can compare my Laplace approximation optimization likelihood to actually marginalizing our fixed cosmology, and it's a little bit lower. But that kind of tracks because you are, you are modeling the space less well. You know, the Bayesian evidence is a measure of how well the data fits your model, and the model that all of the nuisance parameters are linear should be slightly worse than true. So kind of over 30 dimensions. It's actually a sort of small penalty for dimension. And this is saying that it's fitting it less badly
+
+Speaker 4  1:16:54  
+and also well, this is not confirmed. The hope is that this would be equally true of say like wcdm.
+
+Speaker 5  1:17:03  
+WA so I guess where this fits into discussion we're just having is the hope of pushing this to say z and theta, where somehow you do the Z, I guess, like we were just discussing, you do the Z in a way that is
+
+Speaker 4  1:17:23  
+learned or analytical, or some way we can deal with class approximation.
+
+Unknown Speaker  1:17:28  
+So we've got Yeah, yeah.
+
+Speaker 4  1:17:31  
+So I guess in this case, what you would do some huge Yeah, you do a big
+
+Speaker 5  1:17:37  
+optimization, and where we would hope there's some diagonalizability or something, I guess, maybe even like rotating to foreign modes and then it being diagonal in that space might also work here, and then doing, yeah, an map and and a hessian to try and get this thing. And kind of the advantage is that we have Jacks now for free is pretty bold. It scales with about, like, d times the size of the likelihood. Although maybe that's less true. If you can block, diagonalize it, we can make it smaller. So, yeah, I guess this is, this is more, more or fundamental to the discussion we were just having spent. I thought it might be, but the idea is that we sort of shouldn't, like we want to fold in the information from including these usage parameters. And here, like, we're hoping to get better constraints on theta by virtue of having considered the ICS and having considered the
+
+Speaker 4  1:18:31  
+Zeds. And hopefully this in the same way that this is Gaussian. Hopefully this, although it's Gaussian, lets would let z into the analysis enough that the theta constraints get better or more honest or interesting,
+
+Speaker 6  1:18:47  
+I guess, is where this would fit in. And I guess in some level, this latent space over the Zs is actually Gaussian, at least in this model, like the Z posteriors are Gaussian.
+
+Speaker 4  1:19:03  
+Therefore, in theory, that the optimizer would do a pretty good job, especially if you, if you, if you whiten the space with the Hessian, then it's just a quadratic ball. And obviously, optimizers are very, very good
+
+Speaker 5  1:19:16  
+at passing through the right roles. Another really neat thing, which is maybe a bit a bit a bit more technical than this final discussion needs. But if the space is quite well conditioned previous map, you're taking a small, a small slice sampling step on a new proposal point, last point, nap should be incredibly close to the next point, Mab, and so that's a really good initial guess for where to start searching. So it's almost like once you can, once you get one sample, your I value shouldn't change very much. So I guess what we hope is that when you move a little bit in the cosmological parameters, the map Z probably shouldn't change matter. The maps should be well conditioned and not very massively, as theta varies a small amount.
+
+Unknown Speaker  1:20:04  
+Yeah, sorry. Go ahead. Do you already work on applying this protein level?
+
+Speaker 4  1:20:11  
+So this is, this is, this is very new, and what it has worked on so far is something where n is like 100 rather than a million. But what it appears to do is get Gaussian latent spaces quite correct, and finds their map because we have gradients. I think it's using, which, in the case, the underlying space is a well behave. Gaussian is pretty well behaved. So it's more of a question of I don't have so this is very much like a multicolored analysis. I don't have good problems to apply this on, or good like big either field level or hierarchical analysis. To do this on, what would be required to make this work at a field level would be to figure out the covariate structure of the Z it's like, we obviously can't do that. I don't think we can realistically do, like, a million by million. So it's asking about how, how block diagonal the sets are, or if there's a way to adapt this into this diagonal and Fourier
+
+Speaker 2  1:21:18  
+space, really cool. The question is, what we really want, above all else to do this is the low the log determinant of that matrix, and the fact that that matrix is composable of different parts, gives me hope that there'll be a way to do this more
+
+Speaker 4  1:21:36  
+cheap. Oh, that's a good point, yeah, literally, all I care about is the lockdown. Yeah, yeah, okay, so interesting, yeah, so, so even folding it into SBI, you train you learn
+
+Speaker 6  1:21:50  
+this, r, d, then you
+
+Unknown Speaker  1:21:55  
+have to relearn a different detail. The one is, if they train this here, we could then try this on, yeah,
+
+Speaker 4  1:22:06  
+because you have to do like, lots of numerical methods to actually get them. But it does work here,
+
+Speaker 2  1:22:15  
+handing you a network that's trying to give you the precision matrix, which exactly what you're putting that down there. And hopefully, I mean, could you train a network to give you the log, determine principle?
+
+Speaker 4  1:22:36  
+Yeah, in the case that you so, yeah, what I'm doing here is I decided I simply don't care about phi, and therefore I never export H directly. If I wanted to sample over phi, I would need the H's at every given theta in the same way that you do have the Q's. You do have q at each x or as a network, because you want to sample the sets, but if you didn't want to sample the Zeds, you would only add a need in this
+
+Speaker 2  1:23:03  
+framework. You can sample feds. And what we do is we just have an outer loop of varying the theaters that we've already built. Yeah, so I could sample the fires. But the point is that here, their technique uses this, what's the, sorry that, what's the diffusion style thing? Large.
+
+Speaker 5  1:23:22  
+What's your email address?
+
+Unknown Speaker  1:23:25  
+Sorry. Oh, dot Savchenko,
+
+Speaker 6  1:23:33  
+interesting, okay, so, yes, you there is, there is a real similarity.
+
+Unknown Speaker  1:23:39  
+Sorry to you. UVA,
+
+Speaker 4  1:23:44  
+so, yeah, because, because I'm in 100 dimensions, I'm using jacks to get this as opposed to using neural network. But that's how you
+
+Speaker 3  1:23:53  
+could but in my case, I never, I never work with matrices explicitly. The only other defenders operators, what they always work is just like matrix vector products. So I sample some random vectors and then I apply these operators, because, in practice, you would be able
+
+Speaker 4  1:24:11  
+to this trillion, okay, yeah, that makes sense. So that's, that's how. So all of this is really relevant for how you would push this up to field level, which is you need to
+
+Speaker 3  1:24:24  
+do, you know of any relevant cases in this latent space is non Gaussian?
+
+Speaker 4  1:24:28  
+So what the good people use, I think showed was that you can kind of get away with so this first, what if the latent space is Gaussian? This is Gaussian, this is going to work really well. If the latent space is non Gaussian, but you don't have that many objects, then your posterior is going to be quite biased. But actually the point of hierarchical analysis, and I guess maybe on some local analysis, is that you have hundreds or 1000s of weak observations. So hopefully the non gaussianity of that latent space with enough objects, you're still able to learn the population practice. So maybe the hope would be the same, that you're capturing at least enough information from each pixel or each set that you're able to still reconstruct useful
+
+Unknown Speaker  1:25:16  
+theta posteriors you
+
+Speaker 5  1:25:25  
+it, I guess, in terms of what I've actually done this, this likelihood is not quite Gaussian in the nuisance parameters, and that shows up as something like two to three odd units, which feels fair, because You are actually modeling it wrong. So your evidence should point out that, like, Oh no, this is the last good fit, but it's kind of this, like, what are you going to do right? Like, it's maybe it's slightly wrong, but actually, good luck. Good luck doing anything more. I guess, thinking about like HMC and decoupled evidence measures they may have, like hidden systematics, or, it's not clear how, well, so maybe normalizing those capture things. We're making a very explicit assumption. I guess, as this is said, we are going to model the statement spaces Gaussian and let an optimizer
+
+Unknown Speaker  1:26:19  
+choose the values of that. Or, I
+
+Speaker 5  1:26:21  
+guess, in the ultra, ultra Hydra case this, this becomes in your network, and potentially you so you still optimize, but then you calculate this using your pre trained
+
+Speaker 1  1:26:33  
+in one of Oleg slide when he was showing this flowchart, and you mentioned that what you are doing is replacing the SPI with what you have here. So like which part is exactly replaced?
+
+Speaker 4  1:26:50  
+I guess I still have an explicit likelihood. So I'm sorry. I'm so sorry. It's my wife's getting up in the morning alarm. I Yeah, it's that, because I still have an explicit likelihood. Are you getting this thing, like, or manually? I'm actually doing a jacks or hessian of the likelihood at this value, as opposed to using SPI. So this, this h, I guess, is the inverse of Q on some level.
+
+Unknown Speaker  1:27:37  
+And I'm died, sorry. Oh, yeah, it's, it's like, Isn't Lawrence gonna appear?
+
+Unknown Speaker  1:27:44  
+Oh yeah, gosh,
+
+Speaker 2  1:27:46  
+okay, cool. Let me yeah.
+
+Transcribed by https://otter.ai

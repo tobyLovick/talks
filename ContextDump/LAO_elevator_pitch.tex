@@ -1,0 +1,373 @@
+\documentclass[10pt]{beamer}
+
+% Load style files (assuming same as presentation.tex)
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% Simple clean theme
+\usetheme{default}
+\usecolortheme{default}
+
+\title{Laplace Approximation Optimization:\\Making Ultra-High-D Model Comparison Feasible}
+\author{Toby Lovick}
+\date{\today}
+
+\begin{document}
+
+% Title slide
+\begin{frame}
+    \titlepage
+    \begin{center}
+    \small
+    Making 157D+ nested sampling tractable by optimizing over boring parameters
+    \end{center}
+\end{frame}
+
+% The Problem
+\begin{frame}{The Problem: High-D Inference Is Expensive}
+    \begin{block}{Nested Sampling scales as $\mathcal{O}(D^3)$}
+        \begin{itemize}
+            \item Essential for model comparison (direct evidence calculation)
+            \item But: becomes intractable in high dimensions
+            \item Example: 37D cosmic shear takes 2 days on A100 GPU
+            \item 157D (3-survey analysis) would take $\sim$250 GPU-days
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{block}{Your Problem Probably Has Many Dimensions}
+        \begin{itemize}
+            \item Cosmology: 7 interesting parameters + 30-150 nuisance parameters
+            \item Hierarchical models: Few population params + many object params
+            \item \textbf{Key insight}: Most of those dimensions are \textit{boring}
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% The Ridiculous Triangle Plot
+\begin{frame}{Most Parameters Are Boring}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth]{fullposterior.pdf}
+    \end{center}
+    \vspace{-5pt}
+    \begin{itemize}
+        \item 37D cosmic shear analysis: 7 cosmology + 30 nuisance
+        \item Top-left 7×7: \textcolor{blue}{Interesting! Non-Gaussian! Science!}
+        \item Everything else: Gaussian, boring, nobody cares
+        \item \textbf{Why are we nested sampling over parameters we don't care about?}
+    \end{itemize}
+\end{frame}
+
+% The Key Table
+\begin{frame}{The LAO Proposal}
+    \framesubtitle{If you're going to optimize, might as well nested sample what's left}
+
+    \begin{table}[h]
+        \centering
+        \begin{tabular}{l| c c c }
+            \toprule
+            \textbf{\# Parameters} & \textbf{Optimization} & \textbf{Posteriors} & \textbf{Evidences} \\
+            \midrule
+            $10^7$ & All Params & -- & -- \\
+            $10^4$ & -- & All Params & -- \\
+            $10^1$ & -- & -- & All Params  \\
+            \midrule
+            \textbf{Current typical} & -- & All Params & Maybe \\
+            \textcolor{red}{\textbf{LAO-NS proposal}} & \textcolor{red}{Nuisance} & \textcolor{red}{--} & \textcolor{red}{Cosmology} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vspace{10pt}
+
+    \begin{block}{The Idea}
+        \begin{itemize}
+            \item Optimize over boring/nuisance parameters (Laplace approximation)
+            \item Nested sample over interesting parameters
+            \item Get evidences for model comparison
+            \item 157D $\rightarrow$ 7D nested sampling problem!
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% How It Works
+\begin{frame}{How LAO Works}
+    \begin{block}{The Math (Simple Version)}
+        Want: $\mathcal{L}(d|\theta) = \int \mathcal{L}(d|\theta, \phi) \pi(\phi|\theta) d\phi$
+
+        \vspace{5pt}
+
+        For each $\theta$ (interesting params):
+        \begin{enumerate}
+            \item Optimize to find $\hat{\phi}(\theta) = \arg\max_\phi [\log \mathcal{L}(d|\theta, \phi) + \log \pi(\phi|\theta)]$
+            \item Use JAX to compute Hessian $H$ at $\hat{\phi}$
+            \item Laplace approximation: $\mathcal{L}(d|\theta) \approx \mathcal{L}(d|\theta, \hat{\phi}) \cdot |2\pi H^{-1}|^{1/2}$
+        \end{enumerate}
+
+        \vspace{5pt}
+
+        Then: Nested sample over reduced $\theta$ space
+    \end{block}
+
+    \begin{block}{Why This Works}
+        \begin{itemize}
+            \item Many nuisance parameters are approximately Gaussian
+            \item Laplace approximation is \textit{exact} for Gaussian posteriors
+            \item JAX gives you Hessian for free (no hand-derived gradients!)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% Validation: Hierarchical
+\begin{frame}{Validation: Hierarchical Supernova Mock}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \textbf{Setup:}
+        \begin{itemize}
+            \item 100 mock supernovae
+            \item 2 params/SN (color, stretch)
+            \item 207D problem
+            \item True latent space is Gaussian
+            \item Can compare to analytical marginalization
+        \end{itemize}
+
+        \vspace{10pt}
+
+        \textbf{Result:}
+        \begin{itemize}
+            \item LAO agrees to machine precision
+            \item \textcolor{green}{Recovers non-Gaussian banana in cosmology!}
+            \item 207D $\rightarrow$ 7D
+            \item 20 minutes runtime
+        \end{itemize}
+
+        \column{0.48\textwidth}
+        \includegraphics[width=\textwidth]{Hierachy/Hierachical-Laplace-Sampling/Supernova/mock_supernova_laplace_results.png}
+    \end{columns}
+
+    \vspace{5pt}
+    \small\textit{Proof of concept: LAO works perfectly when posteriors are Gaussian}
+\end{frame}
+
+% Cosmic Shear Validation
+\begin{frame}{Application: 37D Cosmic Shear}
+    \begin{block}{The Setup}
+        \begin{itemize}
+            \item 7 cosmological + 30 nuisance parameters (photo-z, shear bias, IA)
+            \item Full GPU-NS: 2 days on A100
+            \item Fixed-cosmology validation: LAO vs true marginalization
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{What We Found}
+        \begin{itemize}
+            \item LAO likelihood is $\sim$2-3 log-units lower than true marginalization
+            \item Over 30 dimensions: $\sim e^{0.1}$ per dimension
+            \item \textbf{This is a feature, not a bug!}
+            \item Reflects cost of Gaussian approximation
+            \item Effect is model-independent (cancels in Bayes factors)
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{center}
+        \textcolor{blue}{Conservative evidence estimates with quantifiable, predictable effect}
+    \end{center}
+\end{frame}
+
+% The Pragmatic Argument
+\begin{frame}{The Pragmatic Question: What's the Alternative?}
+    \framesubtitle{For 157D+ problems, LAO-NS may be your only option}
+
+    \begin{block}{Option 1: Full Nested Sampling}
+        \begin{itemize}
+            \item 157D: $(157/37)^3 \approx 73\times$ slower than 37D
+            \item Would take 250 GPU-days ($\sim$\$2500)
+            \item \textcolor{red}{\textbf{Intractable}}
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Option 2: HMC + Normalizing Flows}
+        \begin{itemize}
+            \item Flow must learn 157D density
+            \item Systematic errors from incomplete flow modeling: \textcolor{red}{\textbf{unquantified}}
+            \item Not validated beyond $\sim$40D for non-Gaussian posteriors
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Option 3: LAO-NS}
+        \begin{itemize}
+            \item 157D $\rightarrow$ 7D nested sampling
+            \item Same runtime as 7D problem
+            \item \textcolor{green}{\textbf{Feasible!}} Effect is quantifiable and testable
+            \item Explicit assumptions beat hidden systematic errors
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% Computational Gains
+\begin{frame}{Computational Efficiency}
+    \begin{block}{Dimensional Scaling}
+        Nested sampling: $N_{\text{eval}} \propto D^3$
+
+        \vspace{5pt}
+
+        \textbf{157D problem:}
+        \begin{itemize}
+            \item Full NS: $\sim 10^6$ likelihood evaluations
+            \item LAO-NS (7D): $\sim 3 \times 10^4$ evaluations
+            \item Factor of $(157/7)^3 \approx 12,000$ fewer evaluations!
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Per-Evaluation Cost}
+        \begin{itemize}
+            \item Each LAO evaluation requires optimization (5-6 L-BFGS steps)
+            \item $\sim$5-10× more expensive per call
+            \item \textbf{Net speedup: $\sim$1000-2000×}
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{center}
+        \Large\textcolor{blue}{Days instead of months/years}
+    \end{center}
+\end{frame}
+
+% Implementation
+\begin{frame}{Implementation: It's Easy with JAX}
+    \begin{block}{What You Need}
+        \begin{itemize}
+            \item JAX-based likelihood (or convert existing code)
+            \item Identify which parameters are "boring" (typically Gaussian)
+            \item Use \texttt{jax.scipy.optimize} or \texttt{jaxopt} for optimization
+            \item \texttt{jax.hessian} gives you Hessian automatically
+            \item Plug into nested sampling (e.g., \texttt{blackjax}, \texttt{jaxns})
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Key Tricks for Success}
+        \begin{itemize}
+            \item \textbf{Whitening}: Transform parameter space using initial Hessian guess
+            \item \textbf{Warm-starting}: Use previous MAP as initial guess
+            \item \textbf{Factorization}: Hierarchical problems = many small independent optimizations
+            \item Pre-compute expensive calculations (e.g., distance integrals)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% When to Use LAO
+\begin{frame}{When Should You Use LAO?}
+    \begin{block}{Perfect For:}
+        \begin{itemize}
+            \item High-dimensional problems (>30D) where you need evidences
+            \item Many nuisance/object parameters, few parameters of interest
+            \item Nuisance parameters that are approximately Gaussian
+            \item Hierarchical models (population + object parameters)
+            \item When HMC + flows isn't giving robust error bars
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Examples in Cosmology:}
+        \begin{itemize}
+            \item Cosmic shear: 7 cosmology + 150 nuisance $\rightarrow$ 7D
+            \item Supernova hierarchical: 7 cosmology + 157×28 object $\rightarrow$ 7D
+            \item Cluster masses: scaling relations + per-cluster masses
+            \item Strong lens time delays: $H_0$ + per-lens nuisance
+        \end{itemize}
+    \end{block}
+
+    \begin{block}{Beyond Cosmology:}
+        \begin{itemize}
+            \item Any hierarchical model with many objects
+            \item Exoplanet populations, stellar populations, etc.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% The Bottom Line
+\begin{frame}{The Bottom Line}
+    \begin{block}{What LAO Gives You}
+        \begin{itemize}
+            \item \textcolor{green}{\textbf{Feasible}} model comparison in 100+ dimensions
+            \item \textcolor{green}{\textbf{Explicit}} assumptions (Gaussian approximation)
+            \item \textcolor{green}{\textbf{Testable}} via fixed-parameter validation
+            \item \textcolor{green}{\textbf{Conservative}} evidence estimates
+            \item \textcolor{green}{\textbf{Automatic}} Hessians (no hand-derivation)
+            \item \textcolor{green}{\textbf{1000-2000× speedup}} over full NS
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{block}{What You Give Up}
+    \begin{itemize}
+        \item Exact marginalization (but get $\sim$2-3 log-evidence cost per 30D)
+        \item Must assume nuisance parameters are approximately Gaussian
+        \item More expensive per likelihood call
+    \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+
+    \begin{center}
+        \Large\textbf{For ultra-high-D problems:}\\
+        \Large\textcolor{blue}{It's not "perfect vs approximate"}\\
+        \Large\textcolor{blue}{It's "feasible vs impossible"}
+    \end{center}
+\end{frame}
+
+% Summary slide
+\begin{frame}{Summary}
+    \begin{enumerate}
+        \item \textbf{The Problem}: High-D nested sampling is intractable (157D = years)
+        \item \textbf{The Insight}: Most parameters are boring and Gaussian
+        \item \textbf{The Solution}: Optimize boring params, nested sample interesting ones
+        \item \textbf{The Math}: Laplace approximation + JAX auto-Hessian
+        \item \textbf{The Result}: 1000-2000× speedup, days instead of years
+        \item \textbf{The Validation}: Works perfectly for hierarchical Gaussian case
+        \item \textbf{The Trade-off}: ~2-3 log-evidence cost per 30D, but quantifiable
+        \item \textbf{The Reality}: For 157D+, this may be your only option
+    \end{enumerate}
+
+    \vspace{15pt}
+
+    \begin{center}
+        \textbf{Makes the impossible possible}
+
+        \vspace{5pt}
+
+        \textit{Explicit assumptions beat hidden systematic errors}
+    \end{center}
+\end{frame}
+
+% Questions slide
+\begin{frame}[plain]
+    \centering
+    \vspace*{\fill}
+
+    {\Huge\bfseries Questions?}
+
+    \vspace{20pt}
+
+    {\large
+    Laplace Approximation + Nested Sampling\\
+    = Ultra-high-D model comparison
+    }
+
+    \vspace{20pt}
+
+    {\small
+    Paper: In preparation\\
+    Code: JAX + jaxopt + blackjax/jaxns
+    }
+
+    \vspace*{\fill}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,207 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[nottoc]{tocbibind}
+\usepackage[numbers]{natbib}
+
+\geometry{a4paper, margin=1in}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=teal,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    citecolor=blue,
+}
+
+% --- Custom Math Commands ---
+\renewcommand{\vec}[1]{\mathbf{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\thetavec}{\boldsymbol{\theta}}
+\newcommand{\phivec}{\boldsymbol{\phi}}
+\DeclareMathOperator{\tr}{tr}
+
+\title{Meeting Synthesis: Advanced Methods for Cosmological Inference}
+\author{Internal Research Group Summary}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\begin{abstract}
+This document summarizes a technical research meeting focused on advanced methods for cosmological inference, particularly concerning the joint estimation of cosmological parameters and primordial initial conditions. The discussion was based on recent progress in Simulation-Based Inference (SBI), the use of machine learning emulators, and novel approaches to marginalizing high-dimensional nuisance parameters. We provide an overview of the key research papers that formed the background for the discussion, document the main technical points, and detail the new ideas, mathematical formulations, and future research directions that emerged from the meeting.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Meeting Overview}
+
+\subsection{Context and Purpose}
+The meeting brought together researchers working on the cutting edge of cosmological data analysis. The primary goal was to discuss and brainstorm solutions to one of the field's most significant challenges: performing joint inference on both the fundamental cosmological parameters ($\thetavec$) and the high-dimensional initial conditions of the universe's large-scale structure ($\vec{z}$). As noted in the discussion, this is a complex problem, involving "a few cosmological parameters" alongside "a million pixels of initial conditions" (Transcript, 35:35). The discussion centered on moving beyond traditional summary statistics to full field-level inference, leveraging recent advances in machine learning and Bayesian statistics.
+
+\subsection{Key Participants and Contributions}
+The discussion was led by several key contributors:
+\begin{itemize}
+    \item \textbf{Oleg Savchenko}: Presented his recent work on Gaussian Neural Posterior Estimation (NPE) for reconstructing initial conditions, which formed the foundation for the discussion on joint inference. His work focused on modeling the posterior of the fields as a Gaussian, with trainable mean and precision matrices learned from simulations (Transcript, 9:30).
+    \item \textbf{Toby Lovick}: Introduced his work on using the Laplace approximation with auto-differentiable models to analytically marginalize high-dimensional nuisance parameters (Transcript, 1:12:52). This provided a complementary, likelihood-based perspective on the problem of integrating out the initial conditions.
+    \item Other group members provided critical feedback and alternative proposals, contributing to a rich discussion on topics like loss functions, model parameterization, the importance of the likelihood normalization constant, and the comparison between sequential and analytical inference methods.
+\end{itemize}
+
+\section{Background: Summary of Key Research Papers}
+The discussion was informed by three recent papers that represent the state-of-the-art in different sub-domains of cosmological inference.
+
+\subsection{BORG with Field-Level Emulators (Doeser et al., 2023)}
+The Bayesian Origin Reconstruction from Galaxies (\texttt{BORG}) algorithm is a state-of-the-art framework for cosmological inference that uses Hamiltonian Monte Carlo (HMC) to sample the posterior of initial conditions. A significant bottleneck for \texttt{BORG} is the computational cost of the forward model (N-body simulations). 
+
+The work by \citet{Doeser2023} addresses this by integrating a machine learning-based field-level emulator into the \texttt{BORG} pipeline. The emulator, built on a V-Net architecture, learns to correct the predictions of first-order Lagrangian Perturbation Theory (LPT) to accurately match the output of full N-body simulations at a fraction of the computational cost. This hybrid approach retains the rigorous statistical sampling of HMC while leveraging the speed of deep learning, enabling efficient and accurate exploration of the multi-million-dimensional parameter space of initial conditions. The authors demonstrate percent-level agreement with ground truth power spectra and bispectra up to highly non-linear scales.
+
+\subsection{Gaussian Neural Posterior Estimation (Savchenko et al., 2024)}
+This work, presented by Oleg Savchenko at the meeting, introduces a fast, simulation-efficient method for reconstructing cosmological initial conditions using Simulation-Based Inference (SBI) \citep{Savchenko2024}. The core idea is to model the posterior distribution of the initial conditions $\vec{z}$ given the final dark matter field $\vec{x}$, $p(\vec{z}|\vec{x})$, as a multivariate Gaussian.
+
+A key simplifying assumption is that the posterior precision matrix is diagonal in Fourier space, motivated by the statistical homogeneity and isotropy of the universe. The method uses a U-Net to learn the posterior mean (the MAP estimate) and simultaneously learns the diagonal entries of the precision matrix from a training set of simulations (e.g., Quijote). This approach is fully amortized and extremely fast at inference time, capable of generating thousands of posterior samples in seconds (Transcript, 29:15). The work demonstrates its effectiveness in reconstructing fields, handling observational masks, and showing its potential as a non-linear generalization of the Wiener filter.
+
+\subsection{Dynamic Simulation-Based Inference (Lyu et al., 2022)}
+Traditional sequential SBI methods improve simulation efficiency by running inference in discrete "rounds," where each round uses the posterior from the previous one to propose new simulations. The work by \citet{Lyu2022} introduces \textit{Dynamic SBI}, a more efficient, round-free paradigm.
+
+In Dynamic SBI, simulation and network training occur asynchronously and in parallel. The training dataset is treated as a "live" resource, which is continuously updated: simulations that become improbable under the current posterior estimate are discarded, and new simulations are generated from an evolving proposal distribution. This avoids redundant training on uninformative samples and reduces the overhead associated with discrete rounds. Oleg Savchenko proposed using this framework to tackle the joint inference problem (Transcript, 36:16).
+
+\section{New Ideas: Joint Inference of Cosmological Parameters and Initial Conditions}
+The central part of the meeting focused on extending the Gaussian NPE framework to perform joint inference on cosmological parameters $\thetavec$ and initial conditions $\vec{z}$. This led to a detailed discussion of the theoretical challenges and several proposed solutions, as captured on the whiteboard.
+
+\subsection{The Core Challenge and Whiteboard Formulation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{WhatsApp Image 2025-11-06 at 11.06.07.jpeg}
+\caption{Whiteboard from the meeting showing the mathematical formulation for joint inference of cosmological parameters $\thetavec$ and initial conditions $\vec{z}$. The equations detail the log-likelihood approximation with the crucial normalization constant $C(\vec{x}|\thetavec)$, the precision matrices $\mat{Q}_p$ and $\mat{Q}_\phi$, and the posterior formulation.}
+\label{fig:whiteboard}
+\end{figure}
+
+The goal is to infer the joint posterior $p(\thetavec, \vec{z} | \vec{x})$. This is a formidable problem due to the dimensionality of $\vec{z}$ (e.g., $128^3 \approx 2 \times 10^6$) combined with the handful of parameters in $\thetavec$. The group extended the Gaussian NPE model to this joint problem, as captured on the whiteboard (Figure \ref{fig:whiteboard}).
+
+The log-likelihood of the data $\vec{x}$ given the initial conditions $\vec{z}$ and cosmology $\thetavec$ is approximated as a Gaussian in $\vec{z}$:
+\begin{equation}
+\log p_{\phivec}^L(\vec{x} | \vec{z}, \thetavec) = C_{\phivec}(\vec{x}|\thetavec) - \frac{1}{2} (\vec{z} - \hat{\vec{z}}_{\phivec}(\vec{x}|\thetavec))^T \mat{Q}_{\phivec}^L(\vec{x}|\thetavec) (\vec{z} - \hat{\vec{z}}_{\phivec}(\vec{x}|\thetavec)),
+\label{eq:joint_likelihood}
+\end{equation}
+where $\phivec$ represents the parameters of the neural networks. All components are now conditioned on the cosmology $\thetavec$:
+\begin{itemize}
+    \item $\hat{\vec{z}}_{\phivec}(\vec{x}|\thetavec)$: The neural network estimate for the mean of the likelihood (MLE).
+    \item $\mat{Q}_{\phivec}^L(\vec{x}|\thetavec)$: The neural network estimate for the likelihood precision matrix.
+    \item $C_{\phivec}(\vec{x}|\thetavec)$: A normalization term, which now also depends on $\thetavec$.
+\end{itemize}
+Furthermore, the prior on the initial conditions $\vec{z}$ is also cosmology-dependent:
+\begin{equation}
+p(\vec{z}|\thetavec) \sim \mathcal{N}(0, \mat{Q}_p(\thetavec)^{-1}),
+\end{equation}
+where $\mat{Q}_p(\thetavec)$ is the prior precision matrix, determined by the linear matter power spectrum for a given $\thetavec$.
+
+\subsection{The Crucial Role of the Normalization Constant $C(\thetavec, \vec{x})$}
+A major discussion point was the term $C_{\phivec}(\vec{x}|\thetavec)$ in Eq. \ref{eq:joint_likelihood}. In the original z-only inference, the equivalent term $C(\vec{x})$ could be ignored in the loss function, as it did not depend on the network parameters $\phivec$ (Transcript, 55:42). However, in the joint inference setting, this term is critical.
+
+As noted in the meeting, "the theta dependence of C here is the thing that drives that kind of bit" (Transcript, 44:55). When marginalizing over $\vec{z}$ to obtain the likelihood of the cosmological parameters, $p(\vec{x}|\thetavec)$, the $\thetavec$-dependence of $C_{\phivec}(\vec{x}|\thetavec)$ is what primarily drives the cosmological constraints. The group concluded that this term cannot be ignored and must be learned. The proposed solution was to use an additional neural network (e.g., a ResNet) to learn this scalar normalization constant, mapping the observed field $\vec{x}$ and parameters $\thetavec$ to a single value (Transcript, 42:48):
+\begin{equation}
+C_{\phivec}(\vec{x}|\thetavec) = \text{NN}_{\phivec_C}(\vec{x}, \thetavec).
+\end{equation}
+
+\subsection{Approach 1: Sequential SBI for Joint Inference}
+Oleg Savchenko's proposed approach was to factorize the joint posterior and tackle it with sequential inference (Transcript, 50:53):
+\begin{equation}
+p(\thetavec, \vec{z} | \vec{x}) = p(\vec{z} | \vec{x}, \thetavec) p(\thetavec | \vec{x}).
+\end{equation}
+This suggests a two-network strategy:
+\begin{enumerate}
+    \item \textbf{Initial Conditions Network}: A network (like the Gaussian NPE U-Net) that learns the posterior of the fields conditioned on cosmology, $p(\vec{z} | \vec{x}, \thetavec)$.
+    \item \textbf{Cosmology Network}: A network (e.g., a CNN-based summary network) that learns the posterior of the cosmological parameters, $p(\thetavec | \vec{x})$.
+\end{enumerate}
+The key idea is to train these two networks simultaneously within a framework like Dynamic SBI. The networks would interact via the evolving training set. The cosmology network would guide simulations towards promising regions of $\thetavec$-space, while the initial conditions network would refine the field reconstruction within those cosmologies. This avoids the need to explicitly calculate the marginalized likelihood $p(\vec{x}|\thetavec)$.
+
+\subsection{Approach 2: Analytical Marginalization over Initial Conditions}
+An alternative approach, discussed by the group and implicit on the whiteboard, is to leverage the Gaussian approximation to analytically marginalize out the high-dimensional initial conditions $\vec{z}$. The goal is to compute the marginalized likelihood (or evidence for $\vec{z}$):
+\begin{equation}
+p(\vec{x} | \thetavec) = \int p(\vec{x} | \vec{z}, \thetavec) p(\vec{z} | \thetavec) \, d\vec{z}.
+\end{equation}
+Since both the likelihood (Eq. \ref{eq:joint_likelihood}) and the prior are Gaussian in $\vec{z}$, the integral is tractable. The posterior $p(\vec{z} | \vec{x}, \thetavec)$ is also a Gaussian, $\mathcal{N}(\boldsymbol{\mu}_{post}, \mat{Q}_{post}^{-1})$, with:
+\begin{align}
+\mat{Q}_{post}(\vec{x}|\thetavec) &= \mat{Q}_p(\thetavec) + \mat{Q}_{\phivec}^L(\vec{x}|\thetavec), \\
+\boldsymbol{\mu}_{post}(\vec{x}|\thetavec) &= \mat{Q}_{post}^{-1} \mat{Q}_{\phivec}^L \hat{\vec{z}}_{\phivec}.
+\end{align}
+Using the identity $p(\vec{x}|\thetavec) = \frac{p(\vec{x}|\vec{z},\thetavec)p(\vec{z}|\thetavec)}{p(\vec{z}|\vec{x},\thetavec)}$, we can derive the log-marginalized likelihood:
+\begin{align}
+\log p_{\phivec}(\vec{x}|\thetavec) = & C_{\phivec}(\vec{x}|\thetavec) - \frac{1}{2} \hat{\vec{z}}_{\phivec}^T \mat{Q}_{\phivec}^L \hat{\vec{z}}_{\phivec} \nonumber \\
+& + \frac{1}{2} \boldsymbol{\mu}_{post}^T \mat{Q}_{post} \boldsymbol{\mu}_{post} \nonumber \\
+& + \frac{1}{2} \log \det(2\pi \mat{Q}_{post}^{-1}) - \frac{1}{2} \log \det(2\pi \mat{Q}_p^{-1}).
+\end{align}
+Once the networks for $\hat{\vec{z}}_{\phivec}$, $\mat{Q}_{\phivec}^L$, and $C_{\phivec}$ are trained, this expression for $\log p_{\phivec}(\vec{x}|\thetavec)$ can be used as a likelihood for standard parameter inference on $\thetavec$ (e.g., using MCMC), completely avoiding the need to sample $\vec{z}$.
+
+\subsection{Connecting the Approaches: The Laplace Approximation}
+Toby Lovick presented a closely related method that framed the marginalization problem using the Laplace approximation (Transcript, 1:12:52). This method applies when a differentiable forward model is available. The marginalized likelihood is approximated by:
+\begin{enumerate}
+    \item For a given $\thetavec$, find the MAP estimate for the nuisance parameters $\vec{z}$ by optimizing the posterior: $\vec{z}_{MAP} = \arg\max_{\vec{z}} p(\vec{z} | \vec{x}, \thetavec)$.
+    \item Compute the Hessian of the negative log posterior with respect to $\vec{z}$ at the MAP point, $\mat{H} = -\nabla_{\vec{z}}^2 \log p(\vec{z}|\vec{x},\thetavec)|_{\vec{z}_{MAP}}$.
+    \item The integral is then approximated by a Gaussian centered at the MAP:
+    \begin{equation}
+    p(\vec{x}|\thetavec) \approx p(\vec{x}|\vec{z}_{MAP}, \thetavec) p(\vec{z}_{MAP}|\thetavec) \sqrt{\frac{(2\pi)^D}{\det(\mat{H})}},
+    \end{equation}
+    where $D$ is the dimensionality of $\vec{z}$.
+\end{enumerate}
+This provided a crucial insight: \textbf{the analytical marginalization approach (Approach 2) is a form of Laplace approximation where the ingredients for the approximation (the posterior mean/MAP and the Hessian/precision matrix) are learned by a neural network from simulations rather than computed via automatic differentiation of an explicit model.}
+
+\subsection{The Unified Loss Function}
+\label{sec:loss_function}
+
+The discussion of how to train the networks required for analytical marginalization led to a key conclusion. While the initial debate centered on whether to use a posterior-based or likelihood-based loss (Transcript, 1:00:19), the group converged on the insight that the optimal training objective should be maximizing the **full joint probability** of all variables, $p(\vec{z}, \thetavec, \vec{x})$.
+
+As specified in the meeting, this joint probability can be factored using the chain rule as follows:
+\begin{equation}
+\log p(\vec{z}, \thetavec, \vec{x}) = \log p(\vec{z} | \vec{x}, \thetavec) + \log p(\vec{x} | \thetavec) + \log p(\thetavec).
+\label{eq:joint_prob}
+\end{equation}
+The goal is to train the network parameters, $\phivec$, by maximizing this quantity over a training set of $\{(\vec{x}_i, \vec{z}_i, \thetavec_i)\}$ pairs. The loss to be minimized is the negative of this log-probability (omitting the constant $\log p(\thetavec)$ term), averaged over the training data. Let us examine the explicit form of the two key components that depend on the neural models, denoted by the subscript $\phivec$.
+
+First is the conditional posterior term, $\log p_{\phivec}(\vec{z} | \vec{x}, \thetavec)$. Since this posterior is modeled as a Gaussian, $\mathcal{N}(\boldsymbol{\mu}_{post}, \mat{Q}_{post}^{-1})$, its contribution to the loss function for a single training sample $(\vec{z}_i, \vec{x}_i, \thetavec_i)$ is:
+\begin{equation}
+\mathcal{L}_{post}(\phivec) = - \log p_{\phivec}(\vec{z}_i | \vec{x}_i, \thetavec_i) = \frac{1}{2} (\vec{z}_i - \boldsymbol{\mu}_{post})^T \mat{Q}_{post} (\vec{z}_i - \boldsymbol{\mu}_{post}) - \frac{1}{2} \tr \log(\mat{Q}_{post}) + \text{const}.
+\label{eq:loss_posterior_term}
+\end{equation}
+This expression is central to training the field reconstruction components and consists of two competing parts. The first is a Mahalanobis distance term that trains the mean estimator $\boldsymbol{\mu}_{post}$ to match the ground truth $\vec{z}_i$. The second is the trace-log of the posterior precision matrix, $\tr \log(\mat{Q}_{post})$. As discussed in the meeting, this term arises directly from the normalization constant of the multivariate Gaussian (Transcript, 56:20). Its role is critical: it acts as a regularizer that prevents the network from becoming overconfident. It penalizes overly high precision (narrow distributions), forcing the network to learn an accurate and well-calibrated uncertainty quantification for the field reconstruction.
+
+The second component of the total loss is the negative log-marginalized-likelihood, $-\log p_{\phivec}(\vec{x}_i | \thetavec_i)$. As derived in Section 3.4, this term's value depends on all three network outputs ($\hat{\vec{z}}_{\phivec}$, $\mat{Q}_{\phivec}^L$, and $C_{\phivec}$). Including it in the loss is essential for training the network to produce correct cosmological constraints, particularly for learning the normalization constant $C_{\phivec}$ that captures the marginalized evidence.
+
+This leads to a single, unified loss function that trains all network components simultaneously:
+\begin{equation}
+\mathcal{L}(\phivec) = \mathbb{E}_{p(\vec{x}, \vec{z}, \thetavec)} \left[ - \log p_{\phivec}(\vec{z}_i | \vec{x}_i, \thetavec_i) - \log p_{\phivec}(\vec{x}_i | \thetavec_i) \right].
+\end{equation}
+This approach elegantly solves the training problem. By minimizing this combined loss, we are simultaneously training the neural networks for $C_{\phivec}$, $\hat{\vec{z}}_{\phivec}$, and $\mat{Q}_{\phivec}^L$ to be self-consistent models of both the field-level posterior and the marginalized cosmological likelihood. Once trained, these components can then be plugged into the analytical marginalization formula (Approach 2) to compute $p(\vec{x}|\thetavec)$ and perform cosmological parameter inference.
+
+\section{Open Questions and Future Directions}
+The meeting concluded by identifying several key questions and promising avenues for future research:
+\begin{enumerate}
+    \item \textbf{Sequential vs. Analytical Marginalization}: Which of the two proposed approaches for joint inference is more robust, scalable, and sample-efficient? A direct comparison is a critical next step.
+    \item \textbf{Learning the Normalization Constant}: What is the optimal network architecture and training strategy for accurately learning $C_{\phivec}(\vec{x}|\thetavec)$? Its accuracy is paramount for unbiased parameter inference.
+    \item \textbf{Performance of Learned vs. Auto-diff Hessian}: For problems where a differentiable simulator exists, how does the performance of a learned precision matrix (Gaussian NPE approach) compare to a Hessian computed via automatic differentiation (Laplace approximation)?
+    \item \textbf{Dynamic SBI for Field-Level Inference}: Can the Dynamic SBI framework be effectively scaled to the joint inference problem? As Oleg noted, proposing new samples in a million-dimensional space is non-trivial due to the concentration of measure (Transcript, 37:20).
+    \item \textbf{Information Content}: The debate continues regarding how much information is genuinely gained from full field-level inference over carefully chosen summary statistics. The group mentioned claims of posteriors getting "five times more narrow" (Transcript, 1:05:43), but this remains an open question.
+    \item \textbf{Application to Real Data}: How can these methods be extended to incorporate realistic observational systematics, such as complex survey geometries, redshift-space distortions, and galaxy bias, which are essential for application to upcoming surveys like DESI and Euclid?
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Doeser2023}
+L. Doeser, D. Jamieson, S. Stopyra, et al. (2023). \textit{Bayesian Inference of Initial Conditions from Non-Linear Cosmic Structures using Field-Level Emulators}. arXiv:2310.19864.
+
+\bibitem{Savchenko2024}
+O. Savchenko, G. Franco Abellán, F. List, et al. (2024). \textit{Fast Sampling of Cosmological Initial Conditions with Gaussian Neural Posterior Estimation}. arXiv:2405.03139.
+
+\bibitem{Lyu2022}
+H. Lyu, J. Alvey, N. Anau Montel, et al. (2022). \textit{Dynamic SBI: Round-free Sequential Simulation-Based Inference with Adaptive Datasets}. arXiv:2210.04815.
+
+\end{thebibliography}
+
+\end{document}
