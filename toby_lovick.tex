@@ -14,8 +14,8 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning}
 
-\title{Laplace Approximation Optimization for Scalable Field-Level Inference}
-\date{FLI Workshop, November 2025}
+\title{Pixel-Level Inference in Strong Lensing Systems}
+\date{December 2025}
 
 \begin{document}
 
@@ -24,366 +24,179 @@
     \titlepage
 \end{frame}
 
+\begin{frame}{Aside...}
+       I realised *quite late* that the group meeting was on\\
+        \vspace{10pt}
+        Here is how I made a talk in very little time:\\
+        \vspace{10pt}
+        \begin{center}
+            \begin{tikzpicture}[node distance=0.6cm, every node/.style={inner sep=0, outer sep=0}]
+                % images (replace filenames with your screenshots)
+                \node (img1) {\includegraphics[height=1.3cm]{screenshot1.png}};
+                \node (img2) [right=of img1] {\includegraphics[height=1.3cm]{screenshot2.png}};
+                \node (img3) [right=of img2] {\includegraphics[height=1.3cm]{screenshot3.png}};
+                \node (img4) [right=of img3] {\includegraphics[height=1.3cm]{screenshot4.png}};
+
+                % arrows between images
+                \draw[->, >=latex, thick] (img1.east) ++(0,0) -- ++(0.35,0) |- (img2.west);
+                \draw[->, >=latex, thick] (img2.east) ++(0,0) -- ++(0.35,0) |- (img3.west);
+                \draw[->, >=latex, thick] (img3.east) ++(0,0) -- ++(0.35,0) |- (img4.west);
+
+                % optional small labels under each image
+                \node[below=2pt of img1] {\scriptsize Step 1};
+                \node[below=2pt of img2] {\scriptsize Step 2};
+                \node[below=2pt of img3] {\scriptsize Step 3};
+                \node[below=2pt of img4] {\scriptsize Step 4};
+            \end{tikzpicture}
+        \end{center}
+
+    The plots are not good, but this demonstrates rapid talk prototyping! \\
+    From here I would iterate between giving the talk and noting down to-dos, 3-4 times over.
+\end{frame}
 % Outline
 \begin{frame}{Outline}
     \tableofcontents
-    \textbf{Collaborators:} David Yallup, Will Handley, Oleg Savchenko, Davide Piras
+    \textbf{Collaborators:} Natalie Hogg, Will Handley
 \end{frame}
 
-\section{Introduction \& Context}
+\section{Introduction \& Motivation}
 
-\begin{frame}{The Dimensionality Challenge}
-    \begin{block}{Field-Level Inference Scale}
-        \begin{itemize}
-            \item \textbf{Cosmological parameters}: $\sim$7 parameters ($\Omega_m, \sigma_8, w_0, w_a$, etc.)
-            \item \textbf{Initial conditions}: $\sim$2 million parameters ($128^3$ pixel box)
-            \item \textbf{Forward model}: Initial conditions $\rightarrow$ observed galaxy field
-        \end{itemize}
-    \end{block}
+\begin{frame}{Strong Lensing: A Quick Primer}
+    \begin{center}
+        \begin{tikzpicture}[node distance=0.8cm, every node/.style={inner sep=0, outer sep=0}]
+            % Two PNGs side-by-side
+            \node (left) {\includegraphics[height=3.2cm]{B.jpg}};
+            \node (right) [right=of left] {\includegraphics[height=3.2cm]{A.png}};
+        \end{tikzpicture}
+    \end{center}
 
     \vspace{10pt}
 
-    \begin{block}{The Problem}
+    \begin{block}{Key Components}
         \begin{itemize}
-            \item Nested sampling scales as $\mathcal{O}(d^3)$ with dimension
-            \item \redtext{2 million dimensions is completely intractable}
-            \item Need evidences for rigorous model comparison
+            \item \textbf{Lens galaxy}: NFW dark matter halo + Sersic stellar mass
+            \item \textbf{Background source}: Galaxy being lensed
+            \item \textbf{Observable}: Distorted arcs around Einstein ring
+            \item \textbf{Goal}: Infer lens mass distribution and reconstruct source
         \end{itemize}
     \end{block}
-
-    \vspace{10pt}
-
-    \begin{center}
-        \bluetext{\textbf{Question}: Can we make ultra-high-D inference feasible?}
-    \end{center}
 \end{frame}
 
-\begin{frame}{The Observation: Most Parameters Are Boring}
-    \begin{center}
-        \includegraphics[width=0.75\textwidth]{fullposterior}
-    \end{center}
-    \vspace{-5pt}
-    \begin{itemize}
-        \item 37D cosmic shear: 7 cosmology + 30 nuisance parameters
-        \item Top-left 7×7: \textcolor{blue}{Interesting! Non-Gaussian! Science!}
-        \item Everything else: Gaussian, boring, uninteresting
-        \item \redtext{\textbf{Why are we nested sampling over parameters we don't care about?}}
-    \end{itemize}
-\end{frame}
-
-\section{The Laplace Approximation}
-
-\begin{frame}{What is the Laplace Approximation?}
-        Approximate a complicated distribution with a Gaussian centered at the maximum
-
-    \vspace{-5pt}
-
-    \begin{center}
-        \includegraphics[width=0.75\textwidth]{laplace_approximation_examples}
-    \end{center}
-
-    \vspace{5pt}
-
-    \centering
-    \bluetext{Works better with more data (Central Limit Theorem)}
-\end{frame}
-
-\begin{frame}{Tutorial: The Laplace Approximation}
-    \begin{block}{Step 1: Taylor Expand in Log Space}
-        \small
-        \begin{align*}
-            \only<1>{\log p(\phi) &= \log p(\hat{\phi}) + (\phi - \hat{\phi})^T \nabla \log p|_{\hat{\phi}} + \frac{1}{2}(\phi - \hat{\phi})^T \nabla^2 \log p|_{\hat{\phi}} (\phi - \hat{\phi}) + \ldots \\}
-            \only<2>{\log p(\phi) &\approx \log p(\hat{\phi}) + (\phi - \hat{\phi})^T \underbrace{\nabla \log p|_{\hat{\phi}}}_{\text{= 0 at maximum}} + \frac{1}{2}(\phi - \hat{\phi})^T \underbrace{\nabla^2 \log p|_{\hat{\phi}}}_{-H} (\phi - \hat{\phi}) + \ldots}
-        \end{align*}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Step 2: Discard Higher Order Terms}
-        \begin{equation*}
-            \log p(\phi) \approx \text{const} - \frac{1}{2}(\phi - \hat{\phi})^T H (\phi - \hat{\phi})
-        \end{equation*}
-        where $H = -\nabla^2 \log p(\phi)|_{\hat{\phi}}$ is the Hessian
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Step 3: Exponentiate}
-        \begin{equation*}
-            \boxed{p(\phi) \approx \mathcal{N}(\hat{\phi}, H^{-1})}
-        \end{equation*}
-    \end{block}
-\end{frame}
-
-\begin{frame}{Why Does This Work Better with More Data?}
-    \begin{block}{The Central Limit Theorem Connection}
-        \begin{itemize}
-            \item With more data, posteriors become increasingly Gaussian
-            \item Sum of many weak observations $\rightarrow$ Gaussian by CLT
-            \item Hierarchical models: 100s of objects $\rightarrow$ Gaussian population posteriors
-            \item Field-level: millions of modes $\rightarrow$ nearly Gaussian
-        \end{itemize}
-    \end{block}
-
-    \vspace{10pt}
-
-
-        \includegraphics[width=\textwidth]{MUSE}
-        \centering
-        \small\textit{100 objects: Gaussian!}
-
-\end{frame}
-
-\section{Laplace Approximation Optimization}
-
-\begin{frame}{LAO: Applying LA to Part of Parameter Space}
-    \framesubtitle{Marginalizing out nuisance/field parameters}
-
-    \begin{block}{Goal: Marginalize out $\phi$ (nuisance/field)}
-        We want the marginalized likelihood:
+\begin{frame}{The LAO Pipeline: Ultra-Brief Recap}
+    \begin{block}{Laplace Approximation Optimization}
+        Want to marginalize out high-dimensional parameters:
         \begin{equation*}
             p(d|\theta) = \int p(d|\theta, \phi) \, p(\phi|\theta) \, d\phi
         \end{equation*}
-        where $\theta$ = interesting (cosmology), $\phi$ = nuisance/field parameters
+        where $\theta$ = interesting params, $\phi$ = nuisance/field params
     \end{block}
 
     \vspace{5pt}
 
-    \begin{block}{Laplace Approximation Strategy}
+    \begin{block}{The LAO Strategy}
         \begin{enumerate}
-            \item Find MAP: $\hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \log p(\phi)\right]$
-            \item Compute Hessian: $H = -\nabla^2_\phi \left[\log p(d|\theta, \phi) + \log p(\phi)\right]|_{\hat{\phi}}$
-            \item Apply Laplace Approximation to conditional posterior: $p(\phi|d,\theta) \approx \mathcal{N}(\hat{\phi}, H^{-1})$
-        \end{enumerate}
-    \end{block}
-\end{frame}
-
-\begin{frame}{The LAO Formula}
-    \begin{block}{Completing the Marginalization}
-        Using Bayes theorem: $p(\phi|d,\theta) p(d|\theta)= p(d|\theta,\phi) p(\phi)$
-
-        \vspace{5pt}
-
-        At the MAP, this gives:
-        \begin{equation*}
-            \boxed{\log p(d|\theta) \approx \log p(d|\theta, \hat{\phi}) + \log p(\hat{\phi}) - \frac{1}{2}\log\det(2\pi H)}
-        \end{equation*}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{What We Need to Compute}
-        \begin{enumerate}
-            \item $\hat{\phi}(\theta)$ - the MAP estimate (via optimization)
-            \item $\log\det(H)$ - log determinant of the Hessian
-            \item $p(d|\theta,\hat{\phi})$ - likelihood at MAP
+            \item Optimize: Find $\hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \log p(\phi)\right]$
+            \item Hessian: Compute $H$ at $\hat{\phi}$ using JAX
+            \item Marginalize: $\log p(d|\theta) \approx \log p(d|\theta, \hat{\phi}) + \log p(\hat{\phi}) - \frac{1}{2}\log\det(2\pi H)$
+            \item Sample: Nested sample over $\theta$ with marginalized likelihood
         \end{enumerate}
     \end{block}
 
     \vspace{5pt}
 
     \begin{center}
-        \greentext{Nested sample over $\theta$, optimize over $\phi$}
+        \bluetext{Optimize over boring parameters, nested sample over interesting ones}
     \end{center}
 \end{frame}
 
-\begin{frame}{Typical Inference Scales}
-    \begin{table}[h]
-        \centering
-        \begin{tabular}{l| c c c }
-            \toprule
-            \textbf{\# Parameters} & \textbf{Optimization} & \textbf{HMC} & \textbf{NS} \\
-            \midrule
-            $10^7$ & All Params & -- & -- \\
-            $10^4$ & -- & All Params & -- \\
-            $10^1$ & -- & -- & All Params  \\
-            \midrule
-            \textcolor{red}{\textbf{LAO proposal}} & \textcolor{red}{Field/Nuisance} & \textcolor{red}{--} & \textcolor{red}{Cosmology} \\
-            \bottomrule
-        \end{tabular}
-    \end{table}
-\only<2>{
-    \begin{block}{Three Application Regimes}
-        \begin{enumerate}
-            \item \textbf{Hierarchical models}: Population vs object parameters (e.g., SNe)
-            \item \textbf{Cosmological-Nuisance}: Cosmology vs systematics (e.g., cosmic shear)
-            \item \textbf{Field-Level}: Cosmology vs initial conditions (e.g., LSS reconstruction)
-        \end{enumerate}
-    \end{block}
-}
-\end{frame}
+\section{Pixel-Level Inference}
 
-\begin{frame}{Implementation with JAX}
-    \begin{block}{JAX Tools}
+\begin{frame}{Two Approaches: Source vs Lens Reconstruction}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \textbf{Source Reconstruction}
         \begin{itemize}
-            \item \textbf{Gradients}: \texttt{jax.grad} for optimization
-            \item \textbf{Hessians}: \texttt{jax.hessian} for $H$ at MAP
-            \item \textbf{Auto-differentiation}: No hand-derived equations!
-            \item \textbf{GPU parallelization}: Optimize over each object's parameters in parallel
-        \end{itemize}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Comparison to Previous Work}
-        \textbf{Hadzhyiska et al. (2023)} - Stage IV weak lensing with LAO:
-        \begin{itemize}
-            \item Hand-derived Hessians and gradients
-            \item Would have to re-derive for each new model
+            \item Reconstruct background galaxy
+            \item All source light is lensed $\rightarrow$ observed
+            \item Well-constrained problem
+            \item \greentext{Interested in actual reconstruction}
         \end{itemize}
 
-        \vspace{5pt}
-
-        \textbf{Our approach}:
-        \begin{itemize}
-            \item \greentext{Automatic} - works for any differentiable likelihood
-            \item \greentext{Fast} - GPU-native
-        \end{itemize}
-    \end{block}
-\end{frame}
-
-\begin{frame}{Reasons Why This Works}
-    
-    \vspace{5pt}
-
-    \begin{block}{Optimising near the minima of a quadratic}
-        \begin{enumerate}
-            \item \textbf{Whitening}: Transform poorly-conditioned ellipse $\rightarrow$ sphere
-            \item \textbf{Warm-starting}: Start close to the bowl minimum
-            \item \textbf{Factorization}: Parallelize independent blocks (e.g., per-object)
-        \end{enumerate}
-    \end{block}
-\end{frame}
-
-\section{Validation}
-
-\begin{frame}{Does LAO Work?}
-    \begin{block}{Results so far}
-        \begin{enumerate}
-            \item \textbf{Hierarchical models} (latent space exactly Gaussian):
-            \begin{itemize}
-                \item \greentext{Complete Statistical agreement} with analytic marginalization
-                \item Non-Gaussianity in cosmology perfectly preserved
-            \end{itemize}
-
-            \vspace{10pt}
-
-            \item \textbf{Cosmic shear} (latent space approximately Gaussian):
-            \begin{itemize}
-                \item LAO gives slightly lower $\mathcal{L}(d|\theta)$ ($\sim$2-3 log-units)
-                \item \bluetext{This is correct!} LAO model is a less good description of data
-                \item Penalty is to be expected ($\sim e^{-0.1}$ per dimension)
-                \item \textit{Explicit} assumption beats hidden systematics
-            \end{itemize}
-        \end{enumerate}
-    \end{block}
-
-    \vspace{5pt}
-\end{frame}
-
-\section{Field-Level Applications}
-
-\begin{frame}{Field-Level Inference Context}
-    \begin{block}{What is Field-Level Inference?}
+        \vspace{10pt}
         \begin{center}
-             \includegraphics[width=0.75\textwidth]{olegxz}
-
-             Initial conditions $\rightarrow$ Observed field
+            \includegraphics[height=3cm]{sourcerec.png}
         \end{center}
-    \end{block}
 
-    \vspace{5pt}
-
-    \begin{block}{The Challenge}
+        \column{0.48\textwidth}
+        \textbf{Lens Reconstruction}
         \begin{itemize}
-            \item 7 cosmology + $\sim$2M initial condition parameters
-            \item Cannot form 2M × 2M Hessian matrix (30 TB!)
-            \item How do we compute $\log\det(H)$?
+            \item Reconstruct lens mass distribution
+            \item Only constrained near arcs
+            \item Many pixels unconstrained
+            \item \greentext{Evidence tells us about substructure}
         \end{itemize}
-    \end{block}
-\end{frame}
 
-\begin{frame}{Gaussian Neural Posterior Estimation}
-    \framesubtitle{Savchenko et al. (2502.03139)}
-    $z$ = latent initial conditions, $x$ = observed data, $\theta$ = cosmology
-    \begin{block}{What they Learn}
-        Model posterior as Gaussian: $p(z|x,\theta) \approx \mathcal{N}(\mu(x|\theta), Q^{-1}(x|\theta))$
-        \begin{itemize}
-            \item $\mu(x|\theta)$ - Mean estimator (U-Net) $\approx$ MAP estimate
-            \item $Q(x|\theta)$ - Precision matrix
-            \item Needs matrix structure to generate field samples
-        \end{itemize}
-    \end{block}
+        \vspace{10pt}
 
-    \vspace{5pt}
+        \begin{center}
+            \includegraphics[height=3cm]{lensrec.png}
+        \end{center}
+    \end{columns}
 
-    \begin{block}{What LAO Needs}
-        \begin{itemize}
-            \item $\hat{z}(\theta)$ - MAP estimate $\rightarrow$ via optimization (L-BFGS) or use $\mu(x|\theta)$
-            \item $\log\det(H)$ - \textbf{Just this single scalar!}
-            \item \redtext{Never form $H$, never invert $H$, never sample from $H^{-1}$}
-        \end{itemize}
-    \end{block}
-
-    \vspace{5pt}
+    \vspace{10pt}
 
     \begin{center}
-        \bluetext{\textbf{Key difference}: NPE needs matrix structure, LAO only needs one number!}
+        \bluetext{Both use LAO to marginalize out 625 pixel parameters!}
     \end{center}
 \end{frame}
 
-\begin{frame}{Structured Precision Matrices}
-    \begin{block}{The Problem}
-        Cannot store 2M × 2M matrix ($N^2 = 4 \times 10^{12}$ elements $\approx$ 30 TB)
-    \end{block}
+\section{Results: What Works (and What Doesn't)}
 
-    \vspace{5pt}
+\begin{frame}{Source Reconstruction: It Works!}
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{center}
+            \begin{center}
+            \includegraphics[height=3cm]{source.png}
+        \end{center}
+        \end{center}
 
-    \begin{block}{Oleg's Solution: Structured Factorization}
-        Parameterize $Q$ (or $H$) as:
-        \begin{equation*}
-            Q = R_1 \cdot \mathcal{F}^{-1} \cdot D \cdot \mathcal{F} \cdot R_2
-        \end{equation*}
+        \vspace{5pt}
+
+        \begin{center}
+            \begin{center}
+            \includegraphics[height=3cm]{data.png}
+        \end{center}
+        \end{center}
+
+        \column{0.48\textwidth}
+        \begin{center}
+            \begin{center}
+            \includegraphics[height=3cm]{MAP.png}
+        \end{center}
+        \end{center}
+
+        \vspace{5pt}
+
+        \textbf{Status:}
         \begin{itemize}
-            \item $D$: Diagonal in \textbf{Fourier space} (mode decoupling)
-            \item $R_1, R_2$: Diagonal in \textbf{real space} (nonlinear coupling)
-            \item $\mathcal{F}$: Fast Fourier Transform
-            \item \greentext{Total params: $3N$ instead of $N^2$!} (6M vs $4 \times 10^{12}$)
+            \item \greentext{$\phi_{\text{MAP}}$ looks great}
+            \item \greentext{Hessian well-conditioned}
+            \item \greentext{Ready for LAO sampling}
         \end{itemize}
-    \end{block}
+    \end{columns}
 
-    \vspace{5pt}
-\end{frame}
+    \vspace{10pt}
 
-\begin{frame}{Computational Tricks: Hutchinson \& Chebyshev}
-    \begin{block}{Challenge: Computing $\log\det(Q)$ for 2M × 2M Matrix}
-        Cannot compute eigenvalues directly!
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Trick 1: Stochastic Trace Estimator}
+    \begin{block}{Next Steps}
+        Sample from $p(\theta, \phi | d)$ using LAO:
         \begin{equation*}
-            \text{tr}(M) = \mathbb{E}[v^T M v] \text{ for } v \sim \mathcal{N}(0, I)
+            \theta_i \sim p(\theta|d), \quad \phi_i \sim \mathcal{N}(\hat{\phi}(\theta_i), H^{-1}(\theta_i))
         \end{equation*}
-        \begin{itemize}
-            \item Unbiased estimator using random vectors
-            \item Only requires $M \cdot v$ products!
-            \item Variance $\sim 1/\sqrt{k}$ for $k$ samples
-        \end{itemize}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Trick 2: Chebyshev Polynomial Expansion}
-        \begin{equation*}
-            \log\det(Q) = \text{tr}(\log Q) \approx \sum_{k} c_k \text{tr}(T_k(\tilde{Q}))
-        \end{equation*}
-        More stable than Taylor expansion, combined with Hutchinson for traces
+        Properly uncertainty-aware source reconstructions!
     \end{block}
 \end{frame}
 
-\section{Discussion}
 
 \begin{frame}{Sampling from LAO Posteriors}
     \begin{block}{Getting $p(\theta, \phi | d)$ from LAO}
@@ -414,59 +227,138 @@
     \end{block}
 \end{frame}
 
-\section{Summary}
+\begin{frame}{Lens Reconstruction: The Overfitting Problem}
+    \begin{center}
+        \textbf{Setup:} NFW + subhalo, reconstruct potential perturbations $\Delta\psi$ on 25×25 grid
+    \end{center}
 
-\begin{frame}{Summary: What LAO Enables}
-    \begin{block}{The LAO Principle}
+    \vspace{5pt}
+
+\begin{center}
+            \includegraphics[height=3cm]{lens.png}
+        \end{center}
+
+    \vspace{5pt}
+
+    \begin{alertblock}{The Problem}
         \begin{itemize}
-            \item Most parameters are irrelevant and many are approximately Gaussian
-            \item Optimize instead of sample - focus NS on interesting structure
-            \item JAX makes this practical (automatic differentiation + GPU)
+            \item Only constrains pixels near lensed images (Einstein ring)
+            \item Creates sharp, unphysical perturbations around arcs
+            \item Completely misses off-center subhalo
+            \item \redtext{Overfitting despite strong smoothness priors!}
+        \end{itemize}
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Why Lens Reconstruction is Harder}
+    \begin{block}{Constraint Geometry}
+        \begin{itemize}
+            \item \textbf{Source}: All source light is lensed $\rightarrow$ everything constrained
+            \item \textbf{Lens}: Only sensitive near critical curve (Einstein ring)
+            \item Many lens pixels see no lensed light $\rightarrow$ unconstrained
+            \item Subhalos only detectable when near critical curve (\textit{rare geometry!})
         \end{itemize}
     \end{block}
 
     \vspace{5pt}
 
-    \begin{block}{What We've Shown}
+    \begin{block}{The Pixel-Level Problem}
         \begin{itemize}
-            \item \greentext{Works perfectly} when latent space is Gaussian
-            \item \bluetext{Small penalty} when approximately Gaussian ($\sim 0.1$ per dim)
-            \item \greentext{Preserves non-Gaussianity} in parameters of interest
-            \item \greentext{Computational tricks exist} for million-D problems
+            \item 25×25 grid is inherently low-resolution
+            \item Perturbations always appear "sharp" at this resolution
+            \item Can recreate lensed images with \textit{many} unphysical solutions
+            \item Smoothness priors conflict with grid resolution
         \end{itemize}
     \end{block}
 
     \vspace{5pt}
 
     \begin{center}
-        \Large\bluetext{\textbf{Explicit approximations beats waiting for bigger computers!}}
+        \redtext{\textbf{Conclusion}: Pixel-level lens reconstruction is too flexible!}
     \end{center}
 \end{frame}
 
-\begin{frame}{What Can We Apply This To?}
-    \begin{block}{Current Applications}
+\section{Future Directions}
+
+\begin{frame}{Beyond Pure Pixel-Level: Alternative Bases}
+    \begin{block}{The Question}
+        Is there a basis that is:
         \begin{itemize}
-            \item \textbf{Hierarchical models}: 100s of objects × object parameters
-            \item \textbf{Cosmic shear}: 30-150 nuisance parameters
-            \item \textbf{3-survey analysis}: 157D $\rightarrow$ 7D ((157/7)$^3 \approx 8000$ times less likelihood evaluations) 
+            \item Still non-parametric (model-independent)
+            \item But has appropriate constraining power
+            \item And avoids unphysical overfitting
         \end{itemize}
     \end{block}
 
-    \vspace{10pt}
+    \vspace{5pt}
 
-    \begin{block}{Future Prospects}
+    \begin{block}{Possible Alternatives}
         \begin{itemize}
-            \item \textbf{Field-level Problems}: 2M initial conditions + cosmology
-            \item \textbf{Other hierarchical problems}: Strong lensing, clusters, etc.
-            \item \textbf{Real surveys}: DESI, Euclid, Rubin Observatory
+            \item \textbf{Multipole expansion}: Octupole (m=4), triangular (m=3), etc.
+            \begin{itemize}
+                \item Still parametric, but more flexible than simple ellipse
+            \end{itemize}
+            \item \textbf{Gaussian mixture model}: Locations + scales + amplitudes
+            \item \textbf{Fourier/momentum space}: Penalize small-scale structure naturally
+            \item \textbf{Hybrid}: Parametric baseline + pixel-level annulus near arcs
         \end{itemize}
     \end{block}
 
-    \vspace{10pt}
+    \vspace{5pt}
 
     \begin{center}
-        \greentext{Making ultra-high-D model comparison feasible!}
+        \redtext{But can we let the \textit{data} inform the basis?}
     \end{center}
+\end{frame}
+
+\begin{frame}{Simulation-Based Priors:}
+    \begin{block}{The Proposal}
+        \begin{enumerate}
+            \item Run CDM* simulations to generate realistic dark matter halos
+            \item Train neural density estimator: $\pi(\Delta\psi) \approx p_{\text{CDM}}(\Delta\psi)$
+            \item Use this as prior in LAO: $\hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \bluetext{\log \pi_{\text{SBI}}(\phi)}\right]$
+            \item As long as it's differentiable, everything works with JAX!
+        \end{enumerate}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{block}{What This Gives Us}
+        \begin{itemize}
+            \item \greentext{Complete flexibility} of pixel-level inference
+            \item \greentext{Physical realism} from simulation-informed prior
+            \item \greentext{No a priori parametric choices}
+            \item Only allows physically sensible mass distributions
+        \end{itemize}
+    \end{block}
+
+    \vspace{5pt}
+
+    \begin{center}
+        \bluetext{Non-parametric inference with physics baked in!}
+    \end{center}
+\end{frame}
+
+\section{Summary \& Next Steps}
+
+\begin{frame}{Summary}
+    \begin{block}{Source Light Reconstruction}
+        \begin{itemize}
+            \item \greentext{Source reconstruction}: MAP optimization works beautifully
+            \item \greentext{LAO-ready}: Will report back shortly!
+            \item \greentext{Mock data}: Realistic HST-like observations (NFW + Sersic, PSF)
+        \end{itemize}
+    \end{block}
+
+    \vspace{10pt}
+    \begin{block}{Lens Mass Reconstruction}
+        \begin{itemize}
+            \item \redtext{Lens reconstruction}: Overfitting with pixel-level approach
+            \item \redtext{Substructure Detection}: All very WIP, needs sharper physics/code/mock data
+            \item Hope: Simulation-based priors could be a way to enforce physicality
+            \item Unrealistic Hope: SBP could enable model comparison between dark matter theories
+        \end{itemize}
+    \end{block}
 \end{frame}
 
 % Thank you slide
@@ -485,8 +377,8 @@
     \vspace{20pt}
 
     {\small
-    Laplace Approximation + Field-Level Inference\\
-    = Ultra-high-D model comparison
+    Pixel-Level Inference + Simulation-Based Priors\\
+    = Non-Parametric Strong Lensing with Physics
     }
 
     \vspace*{\fill}
