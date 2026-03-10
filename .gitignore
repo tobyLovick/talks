@@ -13,8 +13,9 @@
 *.fdb_latexmk
 _minted*/
 
-# PDF outputs (usually don't want to track these)
+# PDF outputs (compiled talk — gitignored, force-add per branch)
 *.pdf
+!plots/*.pdf
 
 # Python environment
 venv/
