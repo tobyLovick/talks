@@ -13,10 +13,15 @@
 *.fdb_latexmk
 _minted*/
 
-# PDF outputs (usually don't want to track these)
+# PDF outputs (compiled talk — gitignored, force-add per branch)
 *.pdf
+# ...but allow data/plot PDFs committed inside plots/
+!plots/*.pdf
 
 # Python environment
 venv/
 __pycache__/
-*.pyc
+*.pycvenv/
+
+# Compiled PDF output — override per-branch with: git add -f toby_lovick.pdf
+# toby_lovick.pdf

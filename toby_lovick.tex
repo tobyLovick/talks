@@ -1,6 +1,5 @@
 \documentclass[10pt]{beamer}
 
-
 % Load style files
 \usepackage{matplotlibcolors}
 \usepackage{toby_lovick_beamer}
@@ -10,12 +9,12 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{subcaption}
-\usepackage{colortbl}    % For coloring table cells
+\usepackage{colortbl}
 \usepackage{tikz}
-\usetikzlibrary{positioning}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
 
-\title{Pixel-Level Inference in Strong Lensing Systems}
-\date{December 2025}
+\title{Hierarchical Strong Lensing:\\$H_0$ from 800 Lenses with LAO}
+\date{Group Meeting, 10 March 2026}
 
 \begin{document}
 
@@ -24,339 +23,471 @@
     \titlepage
 \end{frame}
 
-\begin{frame}{Aside...}
-       I realised *quite late* that the group meeting was on\\
-        \vspace{10pt}
-        Here is how I made a talk in very little time:\\
-        \vspace{10pt}
-        \begin{center}
-            \begin{tikzpicture}[node distance=0.6cm, every node/.style={inner sep=0, outer sep=0}]
-                % images (replace filenames with your screenshots)
-                \node (img1) {\includegraphics[height=1.3cm]{screenshot1.png}};
-                \node (img2) [right=of img1] {\includegraphics[height=1.3cm]{screenshot2.png}};
-                \node (img3) [right=of img2] {\includegraphics[height=1.3cm]{screenshot3.png}};
-                \node (img4) [right=of img3] {\includegraphics[height=1.3cm]{screenshot4.png}};
-
-                % arrows between images
-                \draw[->, >=latex, thick] (img1.east) ++(0,0) -- ++(0.35,0) |- (img2.west);
-                \draw[->, >=latex, thick] (img2.east) ++(0,0) -- ++(0.35,0) |- (img3.west);
-                \draw[->, >=latex, thick] (img3.east) ++(0,0) -- ++(0.35,0) |- (img4.west);
-
-                % optional small labels under each image
-                \node[below=2pt of img1] {\scriptsize Step 1};
-                \node[below=2pt of img2] {\scriptsize Step 2};
-                \node[below=2pt of img3] {\scriptsize Step 3};
-                \node[below=2pt of img4] {\scriptsize Step 4};
-            \end{tikzpicture}
-        \end{center}
-
-    The plots are not good, but this demonstrates rapid talk prototyping! \\
-    From here I would iterate between giving the talk and noting down to-dos, 3-4 times over.
-\end{frame}
 % Outline
 \begin{frame}{Outline}
     \tableofcontents
-    \textbf{Collaborators:} Natalie Hogg, Will Handley
-\end{frame}
-
-\section{Introduction \& Motivation}
-
-\begin{frame}{Strong Lensing: A Quick Primer}
-    \begin{center}
-        \begin{tikzpicture}[node distance=0.8cm, every node/.style={inner sep=0, outer sep=0}]
-            % Two PNGs side-by-side
-            \node (left) {\includegraphics[height=3.2cm]{B.jpg}};
-            \node (right) [right=of left] {\includegraphics[height=3.2cm]{A.png}};
-        \end{tikzpicture}
-    \end{center}
-
     \vspace{10pt}
-
-    \begin{block}{Key Components}
-        \begin{itemize}
-            \item \textbf{Lens galaxy}: NFW dark matter halo + Sersic stellar mass
-            \item \textbf{Background source}: Galaxy being lensed
-            \item \textbf{Observable}: Distorted arcs around Einstein ring
-            \item \textbf{Goal}: Infer lens mass distribution and reconstruct source
-        \end{itemize}
-    \end{block}
+    \textbf{Collaborators:} Natalie Hogg, Will Handley\\
+    \vspace{5pt}
+    \small Based on: Erickson et al.\ (2025); my implementation uses LAO rather than importance sampling
 \end{frame}
 
-\begin{frame}{The LAO Pipeline: Ultra-Brief Recap}
-    \begin{block}{Laplace Approximation Optimization}
-        Want to marginalize out high-dimensional parameters:
-        \begin{equation*}
-            p(d|\theta) = \int p(d|\theta, \phi) \, p(\phi|\theta) \, d\phi
-        \end{equation*}
-        where $\theta$ = interesting params, $\phi$ = nuisance/field params
-    \end{block}
+%==============================================================================
+\section{Strong Lensing \& Time-Delay Cosmography}
+%==============================================================================
 
-    \vspace{5pt}
+\begin{frame}{Strong Gravitational Lensing}
+    \begin{columns}
+        \column{0.55\textwidth}
+        \begin{center}
+            % Clip to remove excess black space and focus on the centre
+            \begin{tikzpicture}
+                \clip (0,0) rectangle (5.5cm, 4.5cm);
+                \node[anchor=south west] at (-0.3cm,-0.2cm)
+                    {\includegraphics[width=6.2cm]{plots/lensed_agn.jpg}};
+            \end{tikzpicture}\\
+            \vspace{2pt}
+            {\tiny RX J1131-1231: lensed AGN, $z=0.654$ \hfill Credit: ESA/Webb, NASA \& CSA, A.\ Nierenberg}
+        \end{center}
+        \column{0.42\textwidth}
+        \begin{block}{What we observe}
+            \begin{itemize}
+                \item Background \bluetext{AGN} lensed into arcs + multiple images
+                \item Images arrive at \bluetext{different times} (different path lengths)
+                \item Stars in lens galaxy move with measurable \bluetext{velocity dispersion}
+            \end{itemize}
+        \end{block}
+        \vspace{5pt}
+        \begin{alertblock}{The prize}
+            Both observables probe \redtext{cosmological distances} $\rightarrow H_0$
+        \end{alertblock}
+    \end{columns}
+\end{frame}
 
-    \begin{block}{The LAO Strategy}
-        \begin{enumerate}
-            \item Optimize: Find $\hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \log p(\phi)\right]$
-            \item Hessian: Compute $H$ at $\hat{\phi}$ using JAX
-            \item Marginalize: $\log p(d|\theta) \approx \log p(d|\theta, \hat{\phi}) + \log p(\hat{\phi}) - \frac{1}{2}\log\det(2\pi H)$
-            \item Sample: Nested sample over $\theta$ with marginalized likelihood
-        \end{enumerate}
-    \end{block}
-
-    \vspace{5pt}
-
+\begin{frame}{Four Types of Data per Lens}
     \begin{center}
-        \bluetext{Optimize over boring parameters, nested sample over interesting ones}
+    \begin{tikzpicture}[node distance=0.5cm, font=\small,
+        box/.style={rounded corners=4pt, minimum width=3.8cm, minimum height=1.5cm,
+                    align=center, thick, inner sep=6pt, text width=3.6cm}]
+
+        \node[box, draw=C0, fill=C0!10] (td)
+            {\textbf{Time delays} $d_\text{td}$\\[3pt]\small Gaussian: mean + cov\\of $\Delta t_{ij}$};
+
+        \node[box, draw=C2, fill=C2!10, right=1.0cm of td] (kin)
+            {\textbf{Kinematics} $d_\text{kin}$\\[3pt]\small Gaussian: mean + cov\\of $\sigma_v$};
+
+        \node[box, draw=C3, fill=C3!10, below=0.8cm of td] (img)
+            {\textbf{Image posterior} $d_\text{img}$\\[3pt]\small Pre-run NPE $\rightarrow$\\Gaussian on lens params};
+
+        \node[box, draw=C4, fill=C4!10, below=0.8cm of kin] (los)
+            {\textbf{LOS shear} $d_\text{los}$\\[3pt]\small Gaussian posterior on $\kappa_\text{ext}$,\\$\sigma\!\approx\!0.05$};
+
+        % Group labels
+        \node[above=0.15cm of td, font=\footnotesize\bfseries, C0] {direct likelihood};
+        \node[above=0.15cm of kin, font=\footnotesize\bfseries, C2] {direct likelihood};
+        \node[below=0.15cm of img, font=\footnotesize\bfseries, C3] {pre-processed $\rightarrow$ informed prior};
+        \node[below=0.15cm of los, font=\footnotesize\bfseries, C4] {pre-processed $\rightarrow$ informed prior};
+
+    \end{tikzpicture}
     \end{center}
+    \vspace{4pt}
+    \begin{block}{}
+        Image and LOS data are processed \textbf{before} cosmological inference and enter as priors on nuisance parameters. Only $d_\text{td}$ and $d_\text{kin}$ form the direct data likelihood at each step.
+    \end{block}
 \end{frame}
 
-\section{Pixel-Level Inference}
+%==============================================================================
+\section{The Forward Model}
+%==============================================================================
 
-\begin{frame}{Two Approaches: Source vs Lens Reconstruction}
+\begin{frame}{How Cosmology Enters: Two Distance Probes}
+
     \begin{columns}
         \column{0.48\textwidth}
-        \textbf{Source Reconstruction}
-        \begin{itemize}
-            \item Reconstruct background galaxy
-            \item All source light is lensed $\rightarrow$ observed
-            \item Well-constrained problem
-            \item \greentext{Interested in actual reconstruction}
-        \end{itemize}
-
-        \vspace{10pt}
-        \begin{center}
-            \includegraphics[height=3cm]{sourcerec.png}
-        \end{center}
+        \begin{block}{Time-delay distance}
+            \begin{equation*}
+                D_{\Delta t} = (1+z_d)\frac{D_d D_s}{D_{ds}}
+            \end{equation*}
+            \vspace{-5pt}
+            \begin{equation*}
+                \Delta t_\text{pred} = \frac{\lambda(1-\kappa)D_{\Delta t}}{c}\,\Delta\phi
+            \end{equation*}
+            \greentext{Sensitive to $H_0$} (and $\Omega_m$, $w_0$, $w_a$)
+        \end{block}
 
         \column{0.48\textwidth}
-        \textbf{Lens Reconstruction}
-        \begin{itemize}
-            \item Reconstruct lens mass distribution
-            \item Only constrained near arcs
-            \item Many pixels unconstrained
-            \item \greentext{Evidence tells us about substructure}
-        \end{itemize}
-
-        \vspace{10pt}
-
-        \begin{center}
-            \includegraphics[height=3cm]{lensrec.png}
-        \end{center}
+        \begin{block}{Kinematic distance ratio}
+            \begin{equation*}
+                \frac{D_s}{D_{ds}}(\Omega; z_d, z_s)
+            \end{equation*}
+            \vspace{-5pt}
+            \begin{equation*}
+                \sigma_{v,\text{pred}} = \sqrt{\lambda(1-\kappa)\frac{D_s}{D_{ds}}c^2 \mathcal{J}}
+            \end{equation*}
+            \redtext{Insensitive to $H_0$} (it cancels in the ratio)
+        \end{block}
     \end{columns}
 
-    \vspace{10pt}
+    \vspace{8pt}
 
-    \begin{center}
-        \bluetext{Both use LAO to marginalize out 625 pixel parameters!}
-    \end{center}
-\end{frame}
-
-\section{Results: What Works (and What Doesn't)}
-
-\begin{frame}{Source Reconstruction: It Works!}
-    \begin{columns}
-        \column{0.48\textwidth}
-        \begin{center}
-            \begin{center}
-            \includegraphics[height=3cm]{source.png}
-        \end{center}
-        \end{center}
-
-        \vspace{5pt}
-
-        \begin{center}
-            \begin{center}
-            \includegraphics[height=3cm]{data.png}
-        \end{center}
-        \end{center}
-
-        \column{0.48\textwidth}
-        \begin{center}
-            \begin{center}
-            \includegraphics[height=3cm]{MAP.png}
-        \end{center}
-        \end{center}
-
-        \vspace{5pt}
-
-        \textbf{Status:}
-        \begin{itemize}
-            \item \greentext{$\phi_{\text{MAP}}$ looks great}
-            \item \greentext{Hessian well-conditioned}
-            \item \greentext{Ready for LAO sampling}
-        \end{itemize}
-    \end{columns}
-
-    \vspace{10pt}
-
-    \begin{block}{Next Steps}
-        Sample from $p(\theta, \phi | d)$ using LAO:
-        \begin{equation*}
-            \theta_i \sim p(\theta|d), \quad \phi_i \sim \mathcal{N}(\hat{\phi}(\theta_i), H^{-1}(\theta_i))
-        \end{equation*}
-        Properly uncertainty-aware source reconstructions!
-    \end{block}
-\end{frame}
-
-
-\begin{frame}{Sampling from LAO Posteriors}
-    \begin{block}{Getting $p(\theta, \phi | d)$ from LAO}
-        LAO gives us nested samples of $p(\theta|d)$. To sample the full joint:
-        \begin{equation*}
-            p(\theta, \phi | d) = p(\phi | \theta, d) \times p(\theta | d)
-        \end{equation*}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Procedure}
-        \begin{enumerate}
-            \item Take a nested sample $\theta_i$ from $p(\theta|d)$
-            \item Find $\hat{\phi}(\theta_i)$ and compute Hessian $H(\theta_i)$
-            \item Sample from Gaussian: $\phi \sim \mathcal{N}(\hat{\phi}, H^{-1})$
-        \end{enumerate}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Notes}
-        \begin{itemize}
-            \item $p(\phi|\theta, d)$ is the distribution we approximated as Gaussian
-            \item Requires computing many Hessians (not super fast, but doable)
-            \item Could reconstruct fields up to Gaussian approximation
-        \end{itemize}
-    \end{block}
-\end{frame}
-
-\begin{frame}{Lens Reconstruction: The Overfitting Problem}
-    \begin{center}
-        \textbf{Setup:} NFW + subhalo, reconstruct potential perturbations $\Delta\psi$ on 25×25 grid
-    \end{center}
-
-    \vspace{5pt}
-
-\begin{center}
-            \includegraphics[height=3cm]{lens.png}
-        \end{center}
-
-    \vspace{5pt}
-
-    \begin{alertblock}{The Problem}
-        \begin{itemize}
-            \item Only constrains pixels near lensed images (Einstein ring)
-            \item Creates sharp, unphysical perturbations around arcs
-            \item Completely misses off-center subhalo
-            \item \redtext{Overfitting despite strong smoothness priors!}
-        \end{itemize}
+    \begin{alertblock}{Mass-sheet degeneracy}
+        $\lambda_\text{int}$ rescales the mass distribution uniformly. It multiplies both $\Delta t$ and $\sigma_v$ predictions, so \redtext{a single lens cannot distinguish $\lambda_\text{int}$ from $H_0$}. The \bluetext{population distribution} of $\lambda_\text{int}$ across 800 lenses breaks it statistically.
     \end{alertblock}
 \end{frame}
 
-\begin{frame}{Why Lens Reconstruction is Harder}
-    \begin{block}{Constraint Geometry}
-        \begin{itemize}
-            \item \textbf{Source}: All source light is lensed $\rightarrow$ everything constrained
-            \item \textbf{Lens}: Only sensitive near critical curve (Einstein ring)
-            \item Many lens pixels see no lensed light $\rightarrow$ unconstrained
-            \item Subhalos only detectable when near critical curve (\textit{rare geometry!})
-        \end{itemize}
-    \end{block}
+\begin{frame}{Per-Lens Parameters: What Gets Optimized}
 
-    \vspace{5pt}
+    \begin{columns}
+        \column{0.52\textwidth}
+        \begin{block}{Lens model parameters (pre-processed)}
+            NPE run on image data $\rightarrow$ Gaussian posterior on:\\
+            \vspace{4pt}
+            \hspace{10pt} $(\theta_E,\, \gamma,\, e_1,\, e_2,\, \text{centre},\, \ldots)$ \quad $\sim$9D
 
-    \begin{block}{The Pixel-Level Problem}
-        \begin{itemize}
-            \item 25×25 grid is inherently low-resolution
-            \item Perturbations always appear "sharp" at this resolution
-            \item Can recreate lensed images with \textit{many} unphysical solutions
-            \item Smoothness priors conflict with grid resolution
-        \end{itemize}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{center}
-        \redtext{\textbf{Conclusion}: Pixel-level lens reconstruction is too flexible!}
-    \end{center}
-\end{frame}
-
-\section{Future Directions}
-
-\begin{frame}{Beyond Pure Pixel-Level: Alternative Bases}
-    \begin{block}{The Question}
-        Is there a basis that is:
-        \begin{itemize}
-            \item Still non-parametric (model-independent)
-            \item But has appropriate constraining power
-            \item And avoids unphysical overfitting
-        \end{itemize}
-    \end{block}
-
-    \vspace{5pt}
-
-    \begin{block}{Possible Alternatives}
-        \begin{itemize}
-            \item \textbf{Multipole expansion}: Octupole (m=4), triangular (m=3), etc.
+            \vspace{6pt}
+            These are \textbf{forward modeled} to:
             \begin{itemize}
-                \item Still parametric, but more flexible than simple ellipse
+                \item Fermat potential $\Delta\phi$ (enters $\Delta t$)
+                \item Jeans quantity $\mathcal{J}$ (enters $\sigma_v$)
             \end{itemize}
-            \item \textbf{Gaussian mixture model}: Locations + scales + amplitudes
-            \item \textbf{Fourier/momentum space}: Penalize small-scale structure naturally
-            \item \textbf{Hybrid}: Parametric baseline + pixel-level annulus near arcs
-        \end{itemize}
+        \end{block}
+
+        \column{0.44\textwidth}
+        \begin{alertblock}{The degenerate pair (hyper-prior)}
+            \begin{itemize}
+                \item \redtext{$\lambda_{\text{int},k}$} --- internal mass sheet\\
+                \item \redtext{$\beta_{\text{ani},k}$} --- velocity anisotropy
+            \end{itemize}
+            \vspace{4pt}
+            \small Drawn from population distributions parameterised by $\nu = \{\mu_\lambda, \sigma_\lambda, \mu_\beta, \sigma_\beta\}$
+        \end{alertblock}
+
+        \vspace{6pt}
+
+        \begin{block}{LOS (pre-processed)}
+            $\kappa_{\text{ext},k}$ --- external convergence\\
+            Gaussian with $\sigma\approx 0.05$
+        \end{block}
+    \end{columns}
+
+    \vspace{8pt}
+    \begin{center}
+        Per-lens posterior: $\sim$\bluetext{13D} total. Each lens is \bluetext{weak individually}; 800 lenses together constrain the population.
+    \end{center}
+\end{frame}
+
+\begin{frame}{The Hierarchical Structure \& Per-Lens Likelihood}
+
+    \begin{columns}
+        \column{0.46\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[node distance=0.45cm, font=\small,
+            box/.style={rounded corners=5pt, align=center, thick, inner sep=5pt}]
+
+            \node[box, draw=C0, fill=C0!10, minimum width=5cm] (top)
+                {\textbf{Population} $\theta = (\Omega,\, \nu)$ \quad 8D};
+
+            \node[box, draw=C2, fill=C2!10, minimum width=4cm, below=0.6cm of top] (lens)
+                {\textbf{Per-lens} $\phi_k$ \quad $\sim$13D each};
+            \node[right=0.2cm of lens, font=\footnotesize, text=C2] {$\times 800$};
+
+            \node[box, draw=C0!50, fill=C0!5, minimum width=3cm, below=0.6cm of lens] (dtkin)
+                {\small $d_{\text{td},k}$, $d_{\text{kin},k}$};
+            \node[below=0.0cm of dtkin, font=\tiny, text=gray] {direct likelihood};
+
+            \draw[-{Stealth}, thick] (top) -- (lens);
+            \draw[-{Stealth}, thick] (lens) -- (dtkin);
+        \end{tikzpicture}
+        \end{center}
+
+        \column{0.50\textwidth}
+        \begin{block}{Per-lens posterior (at fixed $\theta$)}
+            \vspace{2pt}
+            \small
+            \begin{equation*}
+                p(\phi_k|\theta) \propto \underbrace{p(d_\text{td}|\phi_k,\Omega)}_{\text{time delay }\mathcal{L}}
+                \cdot \underbrace{p(d_\text{kin}|\phi_k,\Omega)}_{\text{kinematic }\mathcal{L}}
+            \end{equation*}
+            \begin{equation*}
+                \times \underbrace{p(\phi_k^\text{lens}|d_\text{img})}_{\text{image prior}}
+                \cdot \underbrace{p(\kappa_\text{ext}|d_\text{los})}_{\text{LOS prior}}
+                \cdot \underbrace{p(\lambda,\beta|\nu)}_{\text{hyper-prior}}
+            \end{equation*}
+            \vspace{2pt}
+        \end{block}
+
+        \vspace{6pt}
+        \begin{block}{Total: 10,400D}
+            $8 + 800\times 13$ --- impossible for standard NS.\\
+            Lenses are \bluetext{independent} given $\theta$ $\rightarrow$ factorizes $\rightarrow$ GPU parallelism.
+        \end{block}
+    \end{columns}
+\end{frame}
+
+%==============================================================================
+\section{LAO: Making This Tractable}
+%==============================================================================
+
+\begin{frame}{Approximate Marginal Likelihood}
+    \begin{block}{The integral we need}
+        \begin{equation*}
+            \mathcal{L}(\theta) = \int p(\phi_k|\theta)\,d\phi_k
+            \quad \text{(for each of 800 lenses)}
+        \end{equation*}
+        This is \redtext{10,400D} --- nested sampling directly is impossible ($\mathcal{O}(D^3)$ scaling).
     \end{block}
 
     \vspace{5pt}
 
-    \begin{center}
-        \redtext{But can we let the \textit{data} inform the basis?}
-    \end{center}
-\end{frame}
-
-\begin{frame}{Simulation-Based Priors:}
-    \begin{block}{The Proposal}
+    \begin{block}{Laplace Approximation Optimization (LAO)}
+        Assume $p(\phi_k|\theta)$ is approximately Gaussian at fixed $\theta$:
         \begin{enumerate}
-            \item Run CDM* simulations to generate realistic dark matter halos
-            \item Train neural density estimator: $\pi(\Delta\psi) \approx p_{\text{CDM}}(\Delta\psi)$
-            \item Use this as prior in LAO: $\hat{\phi}(\theta) = \arg\max_\phi \left[\log p(d|\theta, \phi) + \bluetext{\log \pi_{\text{SBI}}(\phi)}\right]$
-            \item As long as it's differentiable, everything works with JAX!
+            \item \textbf{Optimize}: $\hat\phi_k(\theta) = \arg\max_{\phi_k}\log p(\phi_k|\theta)$ \hfill (JAX + gradient)
+            \item \textbf{Hessian}: $H_k = -\nabla^2_{\phi_k}\log p(\phi_k|\theta)\big|_{\hat\phi_k}$ \hfill (JAX auto-diff)
+            \item \textbf{Marginalize analytically}:
+                \begin{equation*}
+                    \log\mathcal{L}_k^\text{LAO}(\theta) = \log p(\hat\phi_k|\theta) + \tfrac{13}{2}\log 2\pi - \tfrac{1}{2}\log\det H_k
+                \end{equation*}
         \end{enumerate}
     \end{block}
 
     \vspace{5pt}
 
-    \begin{block}{What This Gives Us}
-        \begin{itemize}
-            \item \greentext{Complete flexibility} of pixel-level inference
-            \item \greentext{Physical realism} from simulation-informed prior
-            \item \greentext{No a priori parametric choices}
-            \item Only allows physically sensible mass distributions
-        \end{itemize}
+    \begin{center}
+        Nested sample over just \bluetext{$\theta$ (8D)} using $\mathcal{L}^\text{LAO}(\theta) = \sum_k \mathcal{L}_k^\text{LAO}(\theta)$
+    \end{center}
+\end{frame}
+
+\begin{frame}{Why LAO is Perfect for This Problem}
+
+    \begin{columns}
+        \column{0.52\textwidth}
+        \begin{exampleblock}{LAO suitability checklist}
+            \begin{itemize}
+                \item[\checkmark] \textbf{High-D}: 10,400D --- NS directly impossible
+                \item[\checkmark] \textbf{Clear split}: cosmology vs.\ per-lens
+                \item[\checkmark] \textbf{Gaussian likelihoods}: $d_\text{td}$, $d_\text{kin}$ both Gaussian
+                \item[\checkmark] \textbf{Gaussian priors}: NPE $\rightarrow$ Gaussian; population priors Gaussian
+                \item[\checkmark] \textbf{Differentiable}: JAX throughout
+                \item[\checkmark] \textbf{Factorizable}: independent lenses $\rightarrow$ GPU parallelism
+                \item[\checkmark] \textbf{Need evidence}: want model comparison
+            \end{itemize}
+        \end{exampleblock}
+
+        \column{0.44\textwidth}
+        \begin{block}{At fixed $\theta$: Gaussian posteriors}
+            Gaussian likelihoods $\times$ Gaussian priors $=$ approximately Gaussian posterior.\\
+            \vspace{4pt}
+            LAO assumption is \greentext{well-justified} here.
+        \end{block}
+
+        \vspace{8pt}
+
+        \begin{block}{GPU trick}
+            \texttt{jax.vmap} over 800 lenses:\\
+            all 800 optimizations run \textbf{simultaneously}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Implementation: Parallelized Per-Lens Likelihood}
+
+    \begin{block}{At each nested sampling call of $\theta$:}
+        \begin{enumerate}
+            \item Pre-compute $D_{\Delta t}(\theta)$ and $D_s/D_{ds}(\theta)$ \hfill \small(once per $\theta$)
+            \item \normalsize \texttt{jax.vmap} over all 800 lenses simultaneously:
+            \begin{itemize}
+                \item Optimize 13D log-posterior $\rightarrow \hat\phi_k$
+                \item Compute 13D Hessian $H_k$ via \texttt{jax.hessian}
+                \item Return $\log\mathcal{L}_k = \log p(\hat\phi_k|\theta) - \tfrac{1}{2}\log\det H_k + \text{const}$
+            \end{itemize}
+            \item $\log\mathcal{L}(\theta) = \sum_{k=1}^{800} \log\mathcal{L}_k$
+        \end{enumerate}
     \end{block}
 
     \vspace{5pt}
 
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{alertblock}{Warm starting \& whitening}
+            Run once at fiducial $\theta_\text{fid}$ to get $\hat\phi_k^\text{fid}$ and $H_k^\text{fid}$.
+            Use $H_k^\text{fid}$ to \textbf{whiten each lens separately} --- transforms to unit-variance coordinates.
+            This starting point and whitening reused throughout NS.
+        \end{alertblock}
+
+        \column{0.46\textwidth}
+        \begin{block}{Lens model}
+            EPL profile via truncated hypergeometric series (JAX-native, JIT-compiled).
+            $\sim$20 optimizer steps per lens (vs.\ 500 IS draws).
+        \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{LAO vs.\ Importance Sampling}
+
     \begin{center}
-        \bluetext{Non-parametric inference with physics baked in!}
+    \small
+    \begin{tabular}{lcc}
+        \toprule
+        & \textbf{Erickson et al.\ (IS)} & \textbf{This work (LAO)} \\
+        \midrule
+        Sampling method & MCMC & Nested sampling \\
+        Marginalisation & Importance sampling (500 draws) & Laplace approximation ($\sim$20 steps) \\
+        Likelihood evals/step & 4,000,000 & $\sim$16,000 \\
+        Time per step & $\sim$20 s & $\sim$8 s \\
+        Hardware & 32 CPUs & 1 GPU (A100) \\
+        Total walltime & $\sim$90 hours & $\sim$30 minutes \\
+        Bayesian evidence & \redtext{No} & \greentext{Yes} \\
+        \bottomrule
+    \end{tabular}
+    \end{center}
+
+    \vspace{8pt}
+
+    \begin{block}{Why LAO is faster}
+        IS draws 500 samples in the ($\Delta\phi$, $\sqrt{\mathcal{J}}$, $\beta$) space per lens per step.
+        LAO instead \bluetext{walks to the peak} using gradients ($\sim$20 steps), then reads off the curvature.
+        The point estimate + Hessian is all that's needed.
+    \end{block}
+\end{frame}
+
+%==============================================================================
+\section{Results}
+%==============================================================================
+
+\begin{frame}{Posterior Constraints: $H_0$, $\Omega_m$, $w_0$, $w_a$}
+    \begin{center}
+        \includegraphics[height=6cm]{plots/comparison.pdf}
     \end{center}
 \end{frame}
 
-\section{Summary \& Next Steps}
+\begin{frame}{Model Comparison}
 
-\begin{frame}{Summary}
-    \begin{block}{Source Light Reconstruction}
+    \begin{block}{Bayesian evidence: what nested sampling gives us}
+        \begin{equation*}
+            \mathcal{Z} = \int \mathcal{L}(\theta)\,\pi(\theta)\,d\theta \qquad
+            \ln B_{01} = \ln \mathcal{Z}_0 - \ln \mathcal{Z}_1
+        \end{equation*}
+        Automatically penalises extra parameters (Occam's razor). MCMC/IS alone cannot do this.
+    \end{block}
+
+    \vspace{6pt}
+
+    \begin{columns}
+        \column{0.48\textwidth}
+        \begin{block}{Cosmological models}
+            \begin{itemize}
+                \item $\Lambda$CDM vs.\ $w_0$CDM vs.\ $w_0 w_a$CDM
+                \item Flat vs.\ curved
+                \item Different dark energy parameterisations
+            \end{itemize}
+        \end{block}
+
+        \column{0.48\textwidth}
+        \begin{exampleblock}{Lens analysis pipelines}
+            Which NPE pipeline --- which way of going from images to lens parameters --- is \bluetext{better supported by the full 800-lens dataset}?\\
+            \vspace{4pt}
+            \small Evidence compares the whole analysis end-to-end.
+        \end{exampleblock}
+    \end{columns}
+
+    \vspace{6pt}
+
+    \begin{block}{Population models \& systematics}
+        Redshift-dependent populations ($\mu_\lambda = \mu_0 + \mu_1 z$);
+        Gaussian vs.\ bimodal $\lambda_\text{int}$;
+        include/exclude lenses without kinematics.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Simplifications Made --- and What's Now on the Table}
+
+    \begin{alertblock}{The one fixed assumption}
+        LAO requires $p(\phi_k|\theta,d)$ is approximately Gaussian.
+        \bluetext{This is the price of making 10,400D feasible.} Everything else is flexible.
+    \end{alertblock}
+
+    \vspace{6pt}
+
+    \begin{block}{Easy upgrades (same framework)}
         \begin{itemize}
-            \item \greentext{Source reconstruction}: MAP optimization works beautifully
-            \item \greentext{LAO-ready}: Will report back shortly!
-            \item \greentext{Mock data}: Realistic HST-like observations (NFW + Sersic, PSF)
+            \item More accurate EPL series (higher order hypergeometric terms) for the source
+            \item More complex lens model (NFW, composite, etc.) --- just swap the JAX function
+            \item Use full NPE posteriors rather than just mean + covariance\\
+                  \small(as long as differentiable, LAO handles it)
+            \item Redshift-dependent population distributions
         \end{itemize}
     \end{block}
 
-    \vspace{10pt}
-    \begin{block}{Lens Mass Reconstruction}
+    \vspace{6pt}
+
+    \begin{exampleblock}{Scale argument}
+        LSST will deliver 800 strongly lensed AGN --- slowly.
+        This analysis runs in 30 minutes on one GPU.
+        \bluetext{There is room to make it much more expensive and still be fast.}
+    \end{exampleblock}
+\end{frame}
+
+%==============================================================================
+\section{The LAO Paper}
+%==============================================================================
+
+\begin{frame}{The LAO Paper (Upcoming)}
+
+    \begin{block}{Structure}
         \begin{itemize}
-            \item \redtext{Lens reconstruction}: Overfitting with pixel-level approach
-            \item \redtext{Substructure Detection}: All very WIP, needs sharper physics/code/mock data
-            \item Hope: Simulation-based priors could be a way to enforce physicality
-            \item Unrealistic Hope: SBP could enable model comparison between dark matter theories
+            \item Toy problems: Pantheon-like SNe Ia (ground truth, validates the technique)
+            \item Cosmic shear LAO (37D $\rightarrow$ 7D): GPU speed-up demonstrated
+            \item \bluetext{This work}: hierarchical strong lensing (10,400D $\rightarrow$ 8D)
+        \end{itemize}
+    \end{block}
+
+    \vspace{8pt}
+
+    \begin{columns}
+        \column{0.5\textwidth}
+        % Placeholder for plot to be added
+        \begin{center}
+            \textit{[Plot to be added]}
+        \end{center}
+
+        \column{0.46\textwidth}
+        \begin{block}{Key message}
+            If you want a citation for\\
+            \emph{``GPU-parallelized optimization\\inside nested sampling''},\\
+            it is about to exist.
+        \end{block}
+    \end{columns}
+\end{frame}
+
+%==============================================================================
+\section{Summary}
+%==============================================================================
+
+\begin{frame}{Summary}
+    \begin{block}{The problem}
+        Hierarchical inference over 800 strongly lensed AGN; 10,400 parameters total.\\
+        Goal: $H_0$, $\Omega_m$ posteriors \textbf{and} model comparison.
+    \end{block}
+
+    \vspace{6pt}
+
+    \begin{block}{The method: LAO}
+        \begin{itemize}
+            \item Per-lens posterior $\propto$ time delay $\mathcal{L}$ $\times$ kinematic $\mathcal{L}$ $\times$ image prior $\times$ LOS prior $\times$ hyper-prior
+            \item 800 parallel 13D optimizations via \texttt{jax.vmap} on GPU
+            \item Laplace approximation marginalises lens nuisances analytically
+            \item 8D nested sampling over cosmology + population hyper-parameters
+        \end{itemize}
+    \end{block}
+
+    \vspace{6pt}
+
+    \begin{block}{Results}
+        \begin{itemize}
+            \item \greentext{30 min on 1 A100 GPU} (vs.\ 90 hrs on 32 CPUs with IS)
+            \item \greentext{Posteriors on $H_0$, $\Omega_m$, $w_0$, $w_a$} from 200-lens mock
+            \item \greentext{Bayesian evidence}: model comparison now possible
         \end{itemize}
     \end{block}
 \end{frame}
@@ -370,15 +501,13 @@
 
     \vspace{20pt}
 
-    {\large
-    Questions \& Discussion
-    }
+    {\large Questions \& Discussion}
 
     \vspace{20pt}
 
     {\small
-    Pixel-Level Inference + Simulation-Based Priors\\
-    = Non-Parametric Strong Lensing with Physics
+    Hierarchical Strong Lensing + LAO\\
+    = 10,400D inference in 30 minutes on 1 GPU
     }
 
     \vspace*{\fill}
