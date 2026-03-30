@@ -13,8 +13,14 @@
 *.fdb_latexmk
 _minted*/
 
-# PDF outputs (usually don't want to track these)
+# PDF outputs (compiled talk — force-add the final PDF per branch for public access)
+# To track a talk PDF: git add -f toby_lovick.pdf
 *.pdf
+# ...but allow data/plot PDFs committed inside plots/
+!plots/*.pdf
+
+# Internal contributor docs
+HOW_TO_CREATE_NEW_TALK.md
 
 # Python environment
 venv/
