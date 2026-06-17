@@ -9,6 +9,44 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{subcaption}
+\usepackage{amsmath}
+
+% Photo-only corner command — no name or institution
+\newcommand{\studentphoto}[1]{%
+    \tikz[overlay,remember picture]{%
+        \node[anchor=north east] at ($(current page.north east)+(0,0)$)
+            {\includegraphics[width=0.09\textheight]{people/#1}};}%
+    \vspace{-0.1\textheight}%
+}
+
+% Two photos in corner — no names
+\newcommand{\twophotos}[2]{%
+    \tikz[overlay,remember picture]{%
+        \node[anchor=north east] at ($(current page.north east)+(0,0)$) {%
+            \includegraphics[width=0.09\textheight]{people/#1}%
+            \includegraphics[width=0.09\textheight]{people/#2}};}%
+    \vspace{-0.1\textheight}%
+}
+
+% Two people in corner — photo strip with names below
+\newcommand{\twostudents}[6]{%
+    \tikz[overlay,remember picture]{%
+        \node[anchor=north east] (AB) at ($(current page.north east)+(0,0)$) {%
+            \includegraphics[width=0.09\textheight]{people/#1}%
+            \includegraphics[width=0.09\textheight]{people/#4}};%
+        \node[anchor=north east] at (AB.north west) {#2 \& #5};%
+        \node[anchor=north east] at ($(AB.north west)-(0,0.04\textheight)$) {\tiny #3 \& #6};}%
+    \vspace{-0.1\textheight}%
+}
+
+\newcommand{\Mc}{\mathcal{M}_c}
+\newcommand{\tauTT}{\tau_{\rm T\&T}}
+\newcommand{\dd}{\tilde{d}}
+\newcommand{\logZ}{\ln\mathcal{Z}}
+
+\title{Per-bin Noise Marginalisation\\for Gravitational-Wave Parameter Estimation}
+\subtitle{}
+\date{Group Meeting, June 2026}
 
 \begin{document}
 
@@ -17,41 +55,247 @@
     \titlepage
 \end{frame}
 
-% Outline 
+% Outline
 \begin{frame}{Outline}
+    \twophotos{metha_prathaban.jpg}{james_alvey_talk.jpg}
     \tableofcontents
 \end{frame}
 
-% Template sections - replace with your content
-\section{<+Section 1+>}
+%==========================================================================
+\section{Collapsed Sampling}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+\begin{frame}{Sampling Scales with Dimension}
+    \begin{itemize}
+        \item Nested sampling runtime scales roughly as
+    \end{itemize}
+    \begin{equation*}
+        t_{\rm NS} \propto n_{\rm dim}^3
+    \end{equation*}
+    \begin{itemize}
+        \item[] --- some problems are \redtext{practically unsampleable} at high $d$
+        \vspace{0.5em}
+        \item \bluetext{Collapsed sampling:} marginalise latent variables \emph{inside}
+              each likelihood call
+              \begin{equation*}
+                  \mathcal{L}(\boldsymbol\theta)
+                  = \int \mathcal{L}(\boldsymbol\theta,\, \mathbf{z})\,\pi(\mathbf{z})\,\mathrm{d}\mathbf{z}
+              \end{equation*}
+              sample $\boldsymbol\theta$, integrate out $\mathbf{z}$ --- reduces sampler dimension
+        \vspace{0.5em}
+        \item Previous work (ALCS): autograd $+$ Laplace approximation
+              for generic latent spaces
+    \end{itemize}
+    \studentphoto{david_yallup.jpg}
 \end{frame}
 
-\section{<+Section 2+>}
+%==========================================================================
+\section{Why Add Parameters?}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+\begin{frame}{Isn't Adding Parameters Bad?}
+    \begin{columns}
+        \column{0.55\textwidth}
+        There are two very different reasons to add a parameter:
+        \vspace{0.5em}
+        \begin{alertblock}{New-physics parameters}
+            $w_0$, $w_a$, flex knots \ldots\\
+            Uninformative prior, looking for a signal.\\
+            \redtext{Rightfully penalised by Bayesian evidence.}
+        \end{alertblock}
+        \vspace{0.5em}
+        \begin{exampleblock}{Systematic parameters}
+            Calibration errors, noise uncertainty \ldots\\
+            Informative prior from known physics.\\
+            \bluetext{Proper error propagation --- fix it and you
+            underreport your errors.}
+        \end{exampleblock}
+        \column{0.45\textwidth}
+        \includegraphics[width=\textwidth]{plots/prior_posterior_schematic.pdf}
+    \end{columns}
 \end{frame}
 
-% Acknowledgments slide
+%==========================================================================
+\section{The Probabilistic Model}
+
+\begin{frame}{The GW Likelihood}
+    Per-bin log-likelihood:
+    \begin{equation*}
+        \log p(d_i \mid h_i, S_i)
+        = \mathrm{const} - \log S_i - \frac{2\Delta f\,|d_i - h_i|^2}{S_i}
+    \end{equation*}
+    \begin{columns}
+        \column{0.55\textwidth}
+        \begin{itemize}
+            \item Residual power $2\Delta f|d_i - h_i|^2$ is the only bin-$i$
+                  quantity that enters --- \bluetext{bins are independent}
+            \item $\log\mathcal{L} = \sum_{d,i} \log p(d_i^{(d)} \mid h_i^{(d)}, S_i^{(d)})$
+            \item $S_i$ fixed to an \bluetext{off-source estimate} $\hat S_i$ ---
+                  \redtext{estimated}, not perfectly known
+        \end{itemize}
+        \column{0.45\textwidth}
+        \includegraphics[width=\textwidth]{plots/gw_schematic.pdf}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{The Probabilistic Model: PSD is Uncertain}
+    \begin{columns}
+        \column{0.45\textwidth}
+        Place a \bluetext{log-normal prior} on each per-bin PSD:
+        \begin{equation*}
+            \tilde\sigma_i \sim \mathcal{N}(\tilde\sigma_0^i,\, \tau^2),
+            \quad \tilde\sigma_i = \tfrac{1}{2}\log S_i
+        \end{equation*}
+        \begin{itemize}
+            \item $\hat S_i$ = Welch estimate (centre of prior)
+            \item $\tau$ = global width, inferred from data
+            \item $\tau \to 0$: recovers fixed-PSD analysis
+            \item $\sim 8000$ latent variables per detector
+                  --- \bluetext{collapsed sampling}
+        \end{itemize}
+        \column{0.55\textwidth}
+        \only<1>{\includegraphics[width=\textwidth]{plots/noise_schematic_fixed.pdf}}%
+        \only<2>{\includegraphics[width=\textwidth]{plots/noise_schematic.pdf}}
+    \end{columns}
+    \studentphoto{metha_prathaban.jpg}
+    \note{\begin{itemize}
+        \item The prior is a GP with a white-noise (diagonal) kernel. The full model is a latent Gaussian model with non-Gaussian likelihood --- GP regression would require a Gaussian likelihood, giving a closed-form marginal, but here the $e^{-B_i/S_i}$ term prevents that.
+    \end{itemize}}
+\end{frame}
+
+\begin{frame}{PSD Widening}
+    \begin{center}
+        \includegraphics[height=0.82\textheight]{/home/toby/Documents/Paper7/GW/blackjax_ns_gw/src/alcs_psd_band.pdf}
+    \end{center}
+\end{frame}
+
+%==========================================================================
+\section{Why This Problem is Ideal for Collapsed Sampling}
+
+\begin{frame}{Diagonal Latent Space}
+    \begin{itemize}
+        \item Conditioned on source params, each bin's latent $\tilde\sigma_i$
+              depends only on $B_i$ residual power
+        \item Each marginalisation is \bluetext{1D and log-concave} i.e. doable with direct integration (No Laplace)
+        \item \texttt{jax.vmap} over all $\sim$8000 bins simultaneously
+              --- negligible overhead compared to waveform evaluation
+        \vspace{0.5em}
+        \item \textbf{is the anything detectable?}
+              and does correcting it matter?
+        \item Welch (Median) estimator has known uncertainty (Talbot \& Thrane 2020)
+    \end{itemize}
+\end{frame}
+
+%==========================================================================
+\section{Validation: Mock Injection}
+
+\begin{frame}{Mock Injection: Does It Work?}
+    Generate data with known signal $+$ true noise. Analyse with four configurations:
+    \vspace{0.2em}
+
+    \begin{center}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{lcc}
+        & \textbf{Fixed PSD} & \textbf{Widened PSD} \\
+        \hline
+        \textbf{True noise}  & \bluetext{gold standard} & should match \\
+        \textbf{Welch noise} & \redtext{biased!}        & \bluetext{corrected} \\
+    \end{tabular}
+    \end{center}
+
+    \vspace{0.2em}
+    \only<2>{
+    \begin{columns}
+        \column{0.55\textwidth}
+        \begin{itemize}
+            \item Welch $+$ fixed: $\Mc$ off by \redtext{$1.4\sigma$}, \redtext{overconfident}
+            \item Welch $+$ widened: recovers truth, \bluetext{honestly wider}
+            \item $\ln\mathcal{B}(\text{widened}/\text{fixed}) = +747$ nats
+        \end{itemize}
+        \column{0.45\textwidth}
+        \includegraphics[width=\textwidth]{/home/toby/Documents/Paper7/GW/blackjax_ns_gw/src/injection_Mc_comparison.pdf}
+    \end{columns}
+
+    \vspace{0.2em}
+    \begin{center}
+        \small
+        \renewcommand{\arraystretch}{1.0}
+        \begin{tabular}{ccccccc}
+            \texttt{norm\_welch} & $\longrightarrow$ & \texttt{alcs\_welch} & $\longrightarrow$ & \texttt{alcs\_true} & $\approx$ & \texttt{norm\_true} \\
+            \redtext{$\Delta\ln\mathcal{B} = -1886$} && \bluetext{$-1140$} && \bluetext{$+0.1$} && \bluetext{$0$} \\
+        \end{tabular}
+    \end{center}
+    }
+\end{frame}
+
+\begin{frame}{Population of Injections}
+    \begin{center}
+        \includegraphics[height=0.82\textheight]{/home/toby/Documents/Paper7/GW/blackjax_ns_gw/pp_test.pdf}
+    \end{center}
+\end{frame}
+
+%==========================================================================
+\section{Application to Real Events}
+
+\begin{frame}{Real Noise has Glitches}
+    \begin{center}
+        \only<1>{\includegraphics[height=0.82\textheight]{/home/toby/Documents/Paper7/GW/blackjax_ns_gw/src/alcs_psd_band_physical.pdf}}%
+        \only<2>{\includegraphics[width=\textwidth]{/home/toby/Documents/Paper7/GW/blackjax_ns_gw/src/gw150914_normalised_residuals_panom.pdf}}
+    \end{center}
+    \studentphoto{sam_leeney.jpg}
+    \note{\begin{itemize}
+        \item Glitches and spectral lines would inflate $\tau$ --- BAD (Leeney+2025) flags anomalous bins so $\tau$ stays interpretable as the smooth Welch uncertainty
+    \end{itemize}}
+\end{frame}
+
+\begin{frame}{Application to Real Events}
+    \begin{itemize}
+        \item $\Delta\logZ \sim 10^3$--$10^4$ in favour of ALCS for every event
+        \item $\Mc$ and $d_L$ shifts of $0.1$--$0.9\,\sigma$
+        \item \bluetext{BAD} (Leeney+2025) flags anomalous bins,
+              keeps $\tau$ interpretable
+    \end{itemize}
+    \vspace{0.3em}
+    \begin{center}
+        \includegraphics[width=\textwidth]{/home/toby/Documents/Paper7/GW/posterior_shift_dL.pdf}
+    \end{center}
+\end{frame}
+
+%==========================================================================
+\section{Summary}
+
+\begin{frame}{Summary}
+    \begin{enumerate}
+        \item \bluetext{Probabilistic model:} PSD uncertain $\to$ log-normal prior per bin, hyperparameter $\tau$
+        \item \bluetext{Collapsed sampling} is runnable — latent space diagonal, marginalise per bin cheaply
+        \item \bluetext{Mock injection:} Naive Noise estimation has measureable $\Mc$ bias, corrected by PSD Widening
+        \item \bluetext{Real data:} Systematic parameter shifts, highly detectable with evidence in all cases. 
+    \end{enumerate}
+    \vspace{0.5em}
+    \begin{block}{Noise marginalisation is tractable and cheap}
+        Not a new idea but enable by GPU Parallelism, results so far are stable and interpretable. 
+    \end{block}
+\end{frame}
+
+% Thank you slide
 \begin{frame}[plain]
     \centering
     \vspace*{\fill}
-    
+
     {\Huge\bfseries Thank You!}
-    
-    \vspace{1cm}
-    
+
+    \vspace{0.8cm}
+
     {\Large Questions?}
-    
+
     \vfill
-    
-    % Add collaborator photos if desired
-    % \student{photo.jpg}{Name}{Institution}
-    
-    \vspace*{\fill}
+
+    \tikz[overlay,remember picture]
+        \node[anchor=north east] at ($(current page.north east)+(0,0)$) {%
+        \includegraphics[width=0.09\textheight]{people/metha_prathaban.jpg}%
+        \includegraphics[width=0.09\textheight]{people/james_alvey_talk.jpg}%
+        \includegraphics[width=0.09\textheight]{people/sam_leeney.jpg}%
+        \includegraphics[width=0.09\textheight]{people/david_yallup.jpg}%
+        \includegraphics[width=0.09\textheight]{people/will_handley.jpg}%
+    };
 \end{frame}
 
 \end{document}
