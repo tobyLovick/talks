@@ -10,46 +10,174 @@
 \usepackage{booktabs}
 \usepackage{subcaption}
 
+\title{The latest in other scientist's thoughts about AI}
+\subtitle{A Summary and some thoughts from me}
+\date{\today}   
 \begin{document}
+
 
 % Title slide
 \begin{frame}
     \titlepage
 \end{frame}
 
-% Outline 
+
 \begin{frame}{Outline}
-    \tableofcontents
+    Recent works of interest:
+    \begin{enumerate}
+        \item Leiden Declaration on AI and mathematics
+        \item ``How to Craft the Right Language AI Policy For Your Research Group'' arXiv:2607.20836
+        \item ``AI's Capability in Assisting Scientific Research in Physics'' arXiv:2607.25672 and arXiv:2607.25881
+        \item ``Large language models are not the problem'' Hiranya Peiris arXiv:2604.22071
+    \end{enumerate}
 \end{frame}
 
-% Template sections - replace with your content
-\section{<+Section 1+>}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+\begin{frame}{Leiden Declaration on AI}
+    \begin{block}{Abs.}
+    This declaration calls for action to address the challenges posed by the use of artificial intelligence within mathematics research.
+    \end{block}
+    Lists a number of ``Threats"
+
+    \begin{itemize}
+        \item LLM's can make ``Plausible but unreliable'' proofs, which can be slow to proofread.
+        \item Training was done on copyrighted material, which makes true citation of LLM ideas impossible
+        \item Too much funding into AI may ``observer-effect"" the field of mathematics, reducing the amount of math done
+    \end{itemize}
+
+    \textbf{Some more threats raised at NAM}
+    \begin{itemize}
+        \item ``Who can afford the better model or tool?"
+        \item Cognitive risks i.e. de-skilling
+        \item ``If this work succeeds or fails, do I genuinely understand it well enough to claim responsibility for the outcome?"
+    \end{itemize}
 \end{frame}
 
-\section{<+Section 2+>}
+\begin{frame}{How to Craft the Right Language AI Policy For Your Research Group}
 
-\begin{frame}{<+Frame title+>}
-    <+Content+>
+    \begin{block}{Abs.}
+[...] this paper provides a framework for aligning AI policies with a group’s scientific values
+and mission. The objective is to help research leaders decide how Language AI should be used within
+their particular research environment.    \end{block}
+\begin{columns}
+    \begin{column}{0.55\textwidth}
+        \includegraphics[width=\textwidth]{figures/radar.png}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+        \small
+        \begin{itemize}
+            \item Fair attribution
+            \item Researcher Development
+            \item ``Open Science"
+            \item Integrity and Reproducibility
+            \item Security and Privacy
+            \item ``Data Integrity"
+            \item Speed
+        \end{itemize}
+    \end{column}
+\end{columns}
+    
 \end{frame}
+
+\begin{frame}{AI's Capability in Assisting Scientific Research in Physics}
+    Tested both Lit Review and Idea Generation, on last-gen models (mid 2025). \small{arXiv:2607.25672 and arXiv:2607.25881}
+    \only<1>{\begin{block}{Points of Interest}
+        \begin{itemize}
+            \item ``We find the overlap between human- and AI-selected references to be small (6\%), indicating that AI models do not yet reproduce a competent expert search"" - I don't know how the expert citations are (my collaborators seem to).
+            \item ``We find fabricated references make up 3\% of the AI-generated references'' - Literally nothing and this is done without tools/arXiv MCPs
+            \item Created 8 sets of 4 proposals, evaluated by humans and LLMs.
+            \item LLMs found LLM-generated proposals to be "super clear" (A problem we faced in our website). 
+            \item Most issues fixed with GPT 5.6
+            \item Very interesting to see what makes a proposal detectably LLM-generated
+        \end{itemize}
+    \end{block} }
+        \only<2>{
+
+    \begin{center}
+        \begin{figure}[h]
+            \centering
+            \begin{subfigure}{0.49\textwidth}
+                \includegraphics[width=0.7\linewidth]{figures/cap1}
+            \end{subfigure}\hfill
+            \begin{subfigure}{0.49\textwidth}
+                \includegraphics[width=0.7\linewidth]{figures/cap2}
+
+            \end{subfigure}
+        \end{figure}
+    \end{center}}
+\end{frame}
+
+\begin{frame}{Hiranya's ``Large language models are not the problem"}
+    \begin{itemize}
+        \item ``Peer review was already buckling under the load. Code was already going unvalidated. The paper mill is not an AI invention; it is a human one."
+        \item Broadly: Current AI conversations imply ideas are easy, implementation is long. Hiranya strongly disagrees, questioning what kind of ideas get promoted to papers nowadays.
+    \end{itemize}
+
+    \begin{block}{}
+    Echoes our sentiment (taken from group policy:) ``We value the intellectual work of problem formulation, solution design, and quality assurance over the mechanical act of implementation."
+    \end{block}
+    \uncover<2>{
+    \begin{center}
+            \includegraphics[width=0.45\textwidth]{figures/Deckard.jpeg}
+
+    \end{center}}
+\end{frame}
+
+
+
+\begin{frame}{People \textbf{are} doing techy stuff...}
+    \begin{itemize}
+        \item \textbf{Codebase generation}: ``Provide recommendations for best practices in human--AI collaborative development of scientific software. We make spectroxide publicly available on GitHub. '' Spectroxide arXiv:2604.24838
+        \item \textbf{Agentic testing}: ``To maximize performance, we created an agentic skill that generates and validates custom Pallas GPU kernels from our JAX reference code and test suite." arXiv:2607.18176
+        \item \textbf{Reformatting}: ``Essentially all of the new algorithms and code were developed with LLMs or AI agents \textit{under human supervision}." -- Antony Lewis in CAMB v2
+        \item \textbf{Education!}: ``Our findings suggest that structured LLM integration with transparency requirements and domain-specific tools can enhance astronomy education while building essential AI literacy skills. We provide implementation guidelines for educators and make our AstroTutor repository freely available." arXiv:2506.06921
+    \end{itemize}
+    
+\end{frame}
+
+\begin{frame}[t]{My (Unhelpful) Take}
+    \underline{THINGS YOU WEREN'T ALLOWED TO DO 4 YEARS AGO}
+    \begin{itemize} 
+        \item Have nonsense citations
+        \item Produce uncited work, or plagurize ideas
+        \item Release code that doesn't work
+        \item Produce long, aimless manuscripts that don't do what they say on the tin
+        \item Send your colleagues terrible code for them to proofread and debug 
+    \end{itemize}
+    \uncover<2-3>{
+    \textbf{You still can't do those things, but now you can do them faster.}
+    }
+    \uncover<3>{
+        \begin{block}{}
+            The debate in my mind is centered around the worry of LLMs producing low-quality work. It seems then our policy should largely be "Produce High-Quality Work". 
+        \end{block}
+        \begin{block}{Real Concerns}
+            \item Enviromental
+            \item Biases in LLMs (in fields with immediate human/social impact)        
+            \item Other people producing low-quality work that strains the peer-review system
+        \end{block}}
+\end{frame}
+
+\begin{frame}{Lab Handbook?}
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{figures/Handbook.png}
+
+    \vspace{0.4cm}
+    {\small Mehr, S. 2020, Biologist, 67}
+\end{frame}
+
+
 
 % Acknowledgments slide
-\begin{frame}[plain]
+\begin{frame}{Thank you for listening!}
     \centering
     \vspace*{\fill}
     
-    {\Huge\bfseries Thank You!}
-    
-    \vspace{1cm}
-    
-    {\Large Questions?}
-    
-    \vfill
-    
-    % Add collaborator photos if desired
-    % \student{photo.jpg}{Name}{Institution}
+    \setlength{\fboxsep}{0pt}
+    \begin{tabular}{cc}
+        \fbox{\includegraphics[width=0.45\textwidth]{figures/paper1}} & \fbox{\includegraphics[width=0.45\textwidth]{figures/paper2}} \\
+        \fbox{\includegraphics[width=0.45\textwidth]{figures/paper3}} & \fbox{\includegraphics[width=0.45\textwidth]{figures/paper4}}
+    \end{tabular}
     
     \vspace*{\fill}
 \end{frame}
